@@ -166,7 +166,7 @@
     /* Mode Objective / Timer Banner */
     #mode-banner {
       position: absolute;
-      top: 62px;
+      top: 86px;
       left: 14px;
       background: rgba(15, 23, 42, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -2041,10 +2041,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="#dbeafe" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3"/></svg>
             <span>سباق الزمن</span>
           </button>
-          <button class="mode-pill" data-mode="mission" type="button">
-            <span class="v2-badge-red">!</span>
+          <button class="mode-pill" id="open-campaign-pill" data-mode="campaign" type="button">
+            <span class="v2-badge-red">10</span>
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 3v18" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4h11l-2.5 4.5L18 13H7z" fill="#ef4444" stroke="#fca5a5" stroke-width="1"/></svg>
-            <span>المهام</span>
+            <span>المراحل</span>
           </button>
           <button class="mode-pill v2-extra-mode" data-mode="explore" type="button">🗺 جولة عمّان</button>
           <button class="mode-pill v2-extra-mode" data-mode="brt" type="button">🚌 تحدي الباص</button>
@@ -6015,6 +6015,8 @@
         lastCoinTime: 0,
         lastStepTime: 0,
 
+        _bgm: null,
+        _lastVoiceMs: 0,
         init() {
           if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -6023,6 +6025,42 @@
           if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
           }
+          if (!this._bgm) {
+            try {
+              this._bgm = new Audio('./audio/bgm_amman.mp3');
+              this._bgm.loop = true;
+              this._bgm.volume = 0.42;
+            } catch (e) {}
+          }
+        },
+        startBgm() {
+          this.init();
+          if (this.muted || !this._bgm) return;
+          this._bgm.volume = 0.42;
+          const p = this._bgm.play();
+          if (p && p.catch) p.catch(() => {});
+        },
+        pauseBgm() {
+          if (this._bgm) { try { this._bgm.pause(); } catch (e) {} }
+        },
+        stopBgm() {
+          if (this._bgm) { try { this._bgm.pause(); this._bgm.currentTime = 0; } catch (e) {} }
+        },
+        speakAr(phrase) {
+          if (this.muted) return;
+          const now = performance.now();
+          if (now - this._lastVoiceMs < 3500) return;
+          this._lastVoiceMs = now;
+          try {
+            if ('speechSynthesis' in window) {
+              const u = new SpeechSynthesisUtterance(phrase);
+              u.lang = 'ar-JO';
+              u.rate = 1.15;
+              u.volume = 0.72;
+              window.speechSynthesis.cancel();
+              window.speechSynthesis.speak(u);
+            }
+          } catch (e) {}
         },
 
         playTone(f1, f2, dur, type, vol) {
@@ -6045,6 +6083,11 @@
         beatAcc: 0,
 
         tickBeat(dt, speed, isOverdrive) {
+          if (this._bgm && !this._bgm.paused && !this._bgm.ended) {
+            // Real Jordanian Dabke MP3 is playing; subtly adjust playback rate on Overdrive!
+            this._bgm.playbackRate = isOverdrive ? 1.12 : (speed > 28 ? 1.05 : 1.0);
+            return;
+          }
           if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
           const bpm = (isOverdrive ? 142 : Math.min(134, 114 + (speed - 20) * 0.9));
           const stepDur = 60 / bpm / 2; // 8th-note urban groove
@@ -12438,6 +12481,14 @@
         state.rollTimer = 0;
         state.bankAngle = 0;
         state.stumbleRecoil = 0;
+        state.busBonusTimer = 0;
+        state.nextBusBonusDist = 1000;
+        state.ghostRecTimer = 0;
+        state.currentGhostRec = [];
+        ensureCompanionMesh();
+        ensureGhostMesh();
+        ensureBusBonusWrapper();
+        if (busBonusWrapper) busBonusWrapper.visible = false;
         updateBoosterBar();
         if (window.chaserGroup) {
           window.chaserGroup.visible = true;
@@ -12465,6 +12516,7 @@
 
       function startGame() {
         Sound.init();
+        Sound.startBgm();
         resetRun();
         state.screen = 'playing';
         elMainMenu.classList.add('hidden');
@@ -12495,6 +12547,10 @@
         } else if (state.gameMode === 'explore') {
           elModeBanner.style.display = 'block';
           elModeBanner.textContent = `🗺 ${zone.name}`;
+        } else if (state.gameMode === 'campaign') {
+          const stObj = CAMPAIGN_STAGES.find((s) => s.id === (state.campaignStageId || 1)) || CAMPAIGN_STAGES[0];
+          elModeBanner.style.display = 'block';
+          elModeBanner.textContent = `🗺️ محطة ${stObj.id} (${stObj.name}): 0 / ${stObj.targetDist} م`;
         } else if (state.gameMode === 'brt') {
           elModeBanner.style.display = 'block';
           elModeBanner.textContent = '🚌 تحدي الباص السريع: مسار حافلات مكثّف!';
@@ -12546,6 +12602,7 @@
       function endRun(reasonTitle, reasonSub) {
         if (state.screen !== 'playing') return;
         state.screen = 'gameover';
+        Sound.pauseBgm();
         state.shakeTime = 0.3;
         elTouchControls.classList.remove('active');
         elPauseBtn.style.display = 'none';
@@ -12559,7 +12616,12 @@
         save.totalDist += distInt;
         save.totalNearMiss += state.runNearMiss;
         save.weeklyProg = Math.min(save.weeklyTarget, save.weeklyProg + distInt);
-        if (distInt > save.bestDist) save.bestDist = distInt;
+        if (distInt > save.bestDist) {
+          save.bestDist = distInt;
+          if (state.currentGhostRec && state.currentGhostRec.length > 6) {
+            save.bestRunGhost = state.currentGhostRec.slice(0, 480);
+          }
+        }
         const score = Math.floor((distInt + state.runCoins * 5 + state.score) * getTotalMultiplier());
         elSpeedLines.style.opacity = '0';
         if (score > save.bestScore) save.bestScore = score;
@@ -12870,12 +12932,39 @@
           state._lastDistInt = distInt;
           elHudDist.textContent = `${distInt} م`;
 
-          // New Personal Best Celebration (once per run!)
+          // New Personal Best Celebration + Arabic Voice Callout!
           if (!state.recordBrokenThisRun && save.bestDist >= 50 && distInt > save.bestDist) {
             state.recordBrokenThisRun = true;
             Sound.overdrive();
+            Sound.speakAr('يا سلام! بطل عمّان! رقم قياسي جديد');
             spawnBurst(state.playerX, state.playerY + 1.5, 0, 0xfacc15);
             triggerSkillBonus('🏆 رقم قياسي جديد!', 100);
+          }
+
+          // Route 99 Campaign Stage Objective Progress & Victory Clear!
+          if (state.gameMode === 'campaign') {
+            const stObj = CAMPAIGN_STAGES.find((s) => s.id === (state.campaignStageId || 1)) || CAMPAIGN_STAGES[0];
+            elModeBanner.textContent = `🗺️ محطة ${stObj.id} (${stObj.name}): ${Math.min(distInt, stObj.targetDist)} / ${stObj.targetDist} م`;
+            if (distInt >= stObj.targetDist) {
+              save.coins += stObj.reward;
+              if (stObj.id === 10) save.keys = (save.keys || 0) + 3;
+              save.campaignUnlocked = Math.max(save.campaignUnlocked || 1, Math.min(10, stObj.id + 1));
+              persistSave();
+              Sound.overdrive();
+              Sound.speakAr('مبروك! أكملت المحطة بنجاح');
+              endRun(`🏆 اكتملت محطة ${stObj.id}: ${stObj.name}!`, `ربحت +${stObj.reward} 🪙 وتم فتح المحطة التالية على خريطة عمّان!`);
+              return;
+            }
+          }
+
+          // BRT Bus Driving Bonus Stage every 1000m!
+          if (distInt >= (state.nextBusBonusDist || 1000)) {
+            state.nextBusBonusDist = distInt + 1000;
+            state.busBonusTimer = 10.0;
+            state.activePowerups.boost = Math.max(state.activePowerups.boost, 10.0);
+            Sound.busHorn();
+            Sound.speakAr('الله عليك! جولة قيادة الباص السريع');
+            showToast('🚌 جولة بونص! أنت الآن تقود الباص السريع — حطّم كل الحواجز!');
           }
 
           // Multi-District Amman Visual Biomes every 650m (University St -> Al-Abdali -> Downtown/Jabal Amman)
@@ -13320,7 +13409,7 @@
         }
 
         // Coins (with Magnet & Double Coins support!)
-        const magnetOn = state.activePowerups.magnet > 0;
+        const magnetOn = state.activePowerups.magnet > 0 || (save.selectedCompanion || 'falcon') === 'falcon';
         const coinVal = state.activePowerups.double > 0 ? 2 : 1;
 
         for (let i = coins.length - 1; i >= 0; i--) {
@@ -13602,6 +13691,57 @@
             customGlb.mixer.update(dt * speedMul);
           }
         }
+        // Animate 3D Flying Companion (Falcon / Drone)
+        if (companionMesh) {
+          const ct = performance.now() * 0.008;
+          const targetCx = state.playerX + 1.05;
+          const targetCy = state.playerY + 1.95 + Math.sin(ct) * 0.16;
+          companionMesh.position.x += (targetCx - companionMesh.position.x) * Math.min(1, dt * 8);
+          companionMesh.position.y += (targetCy - companionMesh.position.y) * Math.min(1, dt * 8);
+          if (companionMesh.userData.type === 'falcon') {
+            const flap = Math.sin(ct * 2.4) * 0.55;
+            companionMesh.userData.wL.rotation.z = flap;
+            companionMesh.userData.wR.rotation.z = -flap;
+          } else if (companionMesh.userData.ring) {
+            companionMesh.userData.ring.rotation.z += dt * 7;
+          }
+        }
+
+        // Record & Replay Live 3D Ghost Runner (best personal run racing beside you!)
+        state.ghostRecTimer = (state.ghostRecTimer || 0) + dt;
+        if (state.ghostRecTimer >= 0.25 && state.currentGhostRec && state.currentGhostRec.length < 480) {
+          state.ghostRecTimer = 0;
+          state.currentGhostRec.push([Math.round(state.playerX * 10) / 10, Math.round(state.playerY * 10) / 10]);
+        }
+        if (ghostMesh) {
+          const rec = save.bestRunGhost;
+          if (rec && rec.length > 4) {
+            const gIdx = Math.floor(state.runElapsed / 0.25);
+            if (gIdx < rec.length) {
+              ghostMesh.visible = true;
+              const [gx, gy] = rec[gIdx];
+              ghostMesh.position.x += (gx - ghostMesh.position.x) * Math.min(1, dt * 10);
+              ghostMesh.position.y += (gy - ghostMesh.position.y) * Math.min(1, dt * 10);
+              ghostMesh.position.z = -2.2 + Math.sin(state.runElapsed * 2) * 0.4;
+            } else {
+              ghostMesh.visible = false;
+            }
+          } else {
+            ghostMesh.visible = false;
+          }
+        }
+
+        // Animate BRT Bus Driving Bonus Wrapper
+        if (state.busBonusTimer > 0) {
+          state.busBonusTimer = Math.max(0, state.busBonusTimer - dt);
+          if (busBonusWrapper) {
+            busBonusWrapper.visible = true;
+            busBonusWrapper.position.set(state.playerX, state.playerY, -0.35);
+          }
+        } else if (busBonusWrapper && busBonusWrapper.visible) {
+          busBonusWrapper.visible = false;
+        }
+
         const airH = Math.max(0, state.playerY - state.groundY);
         pShadow.position.set(state.playerX - airH * 0.18, state.groundY + 0.035, -airH * 0.12);
         pShadow.scale.setScalar(Math.max(0.45, 1.05 - airH * 0.14));
@@ -13771,6 +13911,7 @@
           </div>
         </div>`;
         html += renderGroup('🧑 الشخصيات الحقيقية 3D (7 أبطال)', CHARACTERS, save.unlockedChars, save.selectedChar, 'select-char', 'buy-char');
+        html += renderGroup('🦅 المرافقون الطائرون (3D)', COMPANIONS_LIST, save.unlockedCompanions || ['none', 'falcon'], save.selectedCompanion || 'falcon', 'select-comp', 'buy-comp');
         html += renderGroup('🛹 ألواح التزلج الخاصة (6 ألواح بقدرات)', HOVERBOARDS, save.unlockedBoards, save.selectedBoard, 'select-board', 'buy-board');
         html += renderGroup('👕 الملابس والهودي', OUTFITS, save.unlockedOutfits, save.selectedOutfit, 'select-outfit', 'buy-outfit');
         html += renderGroup('🎒 حقائب الظهر (3D)', BACKPACKS, save.unlockedBackpacks, save.selectedBackpack, 'select-pack', 'buy-pack');
@@ -13828,6 +13969,123 @@
         });
         html += '</div>';
         openModal('📋 المهام اليومية', html);
+      }
+
+      // =========================================================
+      // MEGA LEAP SYSTEMS: CAMPAIGN (10 STATIONS), CLANS, COMPANIONS, GHOST & BUS BONUS
+      // =========================================================
+      const CAMPAIGN_STAGES = [
+        { id: 1, name: 'محطة صويلح', targetDist: 300, reward: 120, desc: 'انطلق من دوار صويلح واقطع 300 م' },
+        { id: 2, name: 'بوابة الجامعة الأردنية', targetDist: 450, reward: 160, desc: 'اقطع 450 م أمام بوابة الجامعة' },
+        { id: 3, name: 'نفق الصحافة', targetDist: 600, reward: 200, desc: 'تجاوز نفق الصحافة لمسافة 600 م' },
+        { id: 4, name: 'المدينة الرياضية', targetDist: 750, reward: 250, desc: 'اركض 750 م عبر جسر المدينة الرياضية' },
+        { id: 5, name: 'شارع الشهيد', targetDist: 900, reward: 300, desc: 'تحدي السرعة: اقطع 900 م متواصلة' },
+        { id: 6, name: 'بوليفارد العبدلي', targetDist: 1050, reward: 360, desc: 'عبر أبراج العبدلي لمسافة 1050 م' },
+        { id: 7, name: 'الدوار الرابع', targetDist: 1200, reward: 420, desc: 'مسار الذروة: اقطع 1200 م' },
+        { id: 8, name: 'جبل عمّان', targetDist: 1400, reward: 500, desc: 'اركض 1400 م بين أقواس جبل عمّان' },
+        { id: 9, name: 'وسط البلد', targetDist: 1650, reward: 650, desc: 'مطاردة الأسواق لمسافة 1650 م' },
+        { id: 10, name: 'نهائي بطل عمّان (القلعة)', targetDist: 2000, reward: 1000, desc: 'المرحلة الأسطورية: 2000 م + 3 مفاتيح!' }
+      ];
+
+      const AMMAN_CLANS = [
+        { id: 'ju', name: 'الجامعة الأردنية', icon: '🎓', baseScore: 48200 },
+        { id: 'just', name: 'التكنولوجيا (JUST)', icon: '⚙️', baseScore: 45900 },
+        { id: 'hu', name: 'الجامعة الهاشمية', icon: '🏛️', baseScore: 41300 },
+        { id: 'psut', name: 'الأميرة سمية', icon: '💻', baseScore: 39600 },
+        { id: 'bau', name: 'البلقاء التطبيقية', icon: '📚', baseScore: 36800 },
+        { id: 'amman', name: 'أهل عمّان والعبدلي', icon: '🏙️', baseScore: 51400 }
+      ];
+
+      const COMPANIONS_LIST = [
+        { id: 'none', name: 'بدون مرافق', cost: 0, desc: 'ركض كلاسيكي بدون مرافق طائر' },
+        { id: 'falcon', name: '🦅 الصقر الأردني', cost: 0, desc: 'يحلق بجانبك ويجذب العملات القريبة تلقائياً!' },
+        { id: 'drone', name: '🛸 درون عمّان الذكي', cost: 350, desc: 'درون تصوير مضيء يمنحك +15% نقاط إضافية!' }
+      ];
+
+      let companionMesh = null;
+      let ghostMesh = null;
+      let busBonusWrapper = null;
+
+      function ensureCompanionMesh() {
+        if (companionMesh) { scene.remove(companionMesh); companionMesh = null; }
+        const cid = save.selectedCompanion || 'falcon';
+        if (cid === 'none') return;
+        const g = new THREE.Group();
+        if (cid === 'falcon') {
+          const body = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+          body.rotation.x = -Math.PI / 2;
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+          head.position.set(0, 0.04, -0.26);
+          g.add(head);
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 6), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+          beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.02, -0.36); g.add(beak);
+          const wingGeo = new THREE.BoxGeometry(0.46, 0.035, 0.20);
+          const wingMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+          const wL = new THREE.Mesh(wingGeo, wingMat); wL.position.set(-0.26, 0.03, 0); g.add(wL);
+          const wR = new THREE.Mesh(wingGeo, wingMat); wR.position.set(0.26, 0.03, 0); g.add(wR);
+          g.userData = { type: 'falcon', wL, wR };
+        } else {
+          const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshPhongMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.7 }));
+          g.add(core);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 6, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          ring.rotation.x = Math.PI / 2; g.add(ring);
+          g.userData = { type: 'drone', ring };
+        }
+        g.position.set(1.15, 2.15, -0.25);
+        scene.add(g);
+        companionMesh = g;
+      }
+
+      function ensureGhostMesh() {
+        if (ghostMesh) return;
+        const g = new THREE.Group();
+        const gMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.42, wireframe: false });
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.92, 10), gMat);
+        torso.position.y = 1.05; g.add(torso);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), gMat);
+        head.position.y = 1.66; g.add(head);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.46, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+        g.visible = false;
+        scene.add(g);
+        ghostMesh = g;
+      }
+
+      function ensureBusBonusWrapper() {
+        if (busBonusWrapper) return;
+        const g = new THREE.Group();
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.15, 5.2), new THREE.MeshPhongMaterial({ color: 0xbe1b27, emissive: 0x450a0a, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 }));
+        shell.position.y = 1.25; g.add(shell);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.38, 5.22), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+        roof.position.y = 2.42; g.add(roof);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.95, 4.9), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.72 }));
+        glass.position.y = 1.75; g.add(glass);
+        g.visible = false;
+        scene.add(g);
+        busBonusWrapper = g;
+      }
+
+      function renderCampaignModal() {
+        const unlockedStage = save.campaignUnlocked || 1;
+        let html = `<div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;text-align:center;">
+          أكمل محطات مسار الباص السريع 99 من صويلح إلى القلعة لربح عملات ومفاتيح حصرية!
+        </div><div class="list-stack">`;
+        CAMPAIGN_STAGES.forEach((st) => {
+          const isCleared = st.id < unlockedStage;
+          const isUnlocked = st.id <= unlockedStage;
+          html += `<div class="row-card" style="${st.id === unlockedStage ? 'border-color:#facc15;background:rgba(250,204,21,0.12);' : ''}">
+            <div style="flex:1;">
+              <div class="item-name">${isCleared ? '✅' : isUnlocked ? '🚌' : '🔒'} محطة ${st.id}: ${st.name}</div>
+              <div class="item-desc">${st.desc} • المكافأة: ${st.reward} 🪙</div>
+            </div>
+            ${isUnlocked
+              ? `<button class="small-btn ${st.id === unlockedStage ? 'gold' : 'alt'}" data-action="play-campaign" data-id="${st.id}" type="button">${isCleared ? 'إعادة' : 'ابدأ ▶'}</button>`
+              : `<button class="small-btn alt" style="opacity:0.45;pointer-events:none;" type="button">مغلق</button>`}
+          </div>`;
+        });
+        html += '</div>';
+        openModal('🗺️ طور المراحل (10 محطات عمّان)', html);
       }
 
       // Studio PNG Share Result Card Generator (1080x1350 Story/Status Card)
@@ -14021,6 +14279,22 @@
         board.forEach((b, i) => {
           const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
           html += `<div class="row-card" style="${b.me ? 'border-color:#facc15;background:rgba(250,204,21,0.14);' : ''}"><div class="item-name">${medal} ${b.name}</div><div style="color:#facc15;font-weight:800;">${b.dist} م</div></div>`;
+        });
+        html += `</div><div class="section-lbl">🎓 بطولة جامعات ومناطق عمّان</div><div class="list-stack">`;
+        const myClan = save.selectedClan || 'ju';
+        const clanBoard = AMMAN_CLANS.map((c) => ({
+          ...c,
+          total: c.baseScore + (c.id === myClan ? (save.totalDist || 0) : 0)
+        })).sort((a, b) => b.total - a.total);
+        clanBoard.forEach((c, idx) => {
+          const joined = c.id === myClan;
+          html += `<div class="row-card" style="${joined ? 'border-color:#38bdf8;background:rgba(56,189,248,0.14);' : ''}">
+            <div class="item-name">#${idx + 1} ${c.icon} ${c.name}</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="color:#38bdf8;font-weight:800;font-size:12px;">${c.total.toLocaleString('en-US')} م</span>
+              ${joined ? '<span style="font-size:11px;color:#4ade80;font-weight:800;">فريقك ✓</span>' : `<button class="small-btn alt" style="padding:3px 8px;font-size:11px;" data-action="select-clan" data-id="${c.id}" type="button">انضم</button>`}
+            </div>
+          </div>`;
         });
         html += `</div><div class="section-lbl">لوحة الإحصائيات</div>
           <div class="stats-row" style="margin:6px 0 12px;">
@@ -14273,6 +14547,7 @@
         elMuteBtn.addEventListener('click', () => {
           Sound.init();
           Sound.muted = !Sound.muted;
+          if (Sound.muted) Sound.pauseBgm(); else if (state.screen === 'playing') Sound.startBgm();
           save.settings.muted = Sound.muted;
           elMuteBtn.textContent = Sound.muted ? '🔇' : '🔊';
           persistSave();
@@ -14305,6 +14580,7 @@
           el.addEventListener('click', fire);
         };
         bindInstantMenuBtn('open-chars-btn', renderCharactersModal);
+        bindInstantMenuBtn('open-campaign-pill', renderCampaignModal);
         bindInstantMenuBtn('open-shop-btn', renderShopModal);
         bindInstantMenuBtn('open-missions-btn', renderMissionsModal);
         bindInstantMenuBtn('open-ranks-btn', renderRanksModal);
@@ -14403,6 +14679,33 @@
             if (save.coins >= 200) {
               save.coins -= 200; save.keys = (save.keys || 0) + 1;
               Sound.station(); persistSave(); renderShopModal();
+            } else showToast('عملاتك غير كافية حالياً!');
+          } else if (act === 'play-campaign') {
+            state.campaignStageId = parseInt(id, 10) || 1;
+            state.gameMode = 'campaign';
+            elFeatureModal.classList.add('hidden');
+            startGame();
+          } else if (act === 'select-clan') {
+            save.selectedClan = id;
+            persistSave();
+            showToast('🎓 تم الانضمام إلى الفريق بنجاح!');
+            renderRanksModal();
+          } else if (act === 'select-comp') {
+            save.selectedCompanion = id;
+            ensureCompanionMesh();
+            persistSave();
+            renderCharactersModal();
+          } else if (act === 'buy-comp') {
+            const cp = COMPANIONS_LIST.find((x) => x.id === id);
+            if (cp && save.coins >= cp.cost) {
+              save.coins -= cp.cost;
+              if (!save.unlockedCompanions) save.unlockedCompanions = ['none', 'falcon'];
+              save.unlockedCompanions.push(cp.id);
+              save.selectedCompanion = cp.id;
+              ensureCompanionMesh();
+              Sound.station();
+              persistSave();
+              renderCharactersModal();
             } else showToast('عملاتك غير كافية حالياً!');
           } else if (act === 'select-char') {
             customGlb.isCustomUpload = false;
