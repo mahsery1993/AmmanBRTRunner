@@ -6941,7 +6941,7 @@
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < 10; i++) {
           const r = i % 2 === 0 ? 9 : 4.2;
           const a = (i * Math.PI) / 7 - Math.PI / 2;
           const x = 28 + Math.cos(a) * r;
@@ -7713,13 +7713,13 @@
 
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x8bc3ee);
-        scene.fog = new THREE.FogExp2(0xdce6ee, 0.0082);
+        scene.fog = new THREE.FogExp2(0xdce6ee, 0.0115);
 
         camera = new THREE.PerspectiveCamera(58, container.clientWidth / container.clientHeight, 0.1, 320);
         camera.position.set(1.8, 2.3, 4.2);
         camera.lookAt(0, 1.35, 0);
 
-        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
         const maxDpr = save.settings.quality === 'ultra' ? 1.25 : 1.0;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
         renderer.setSize(container.clientWidth, container.clientHeight);
@@ -7778,17 +7778,10 @@
         busFrontTextures.forEach((t) => { t.encoding = THREE.sRGBEncoding; });
         // Dedicated hero follow-light so the runner stays crystal-clear against the asphalt at all times
         // Three-Point Cinematic Character Lighting: Warm Key + Golden Rim + Cool Amman Sky Fill
-        playerHeroLight = new THREE.PointLight(0xffffff, 0.42, 9.5);
-        playerHeroLight.position.set(-1.1, 2.9, 2.4);
-        scene.add(playerHeroLight);
-
-        playerRimLight = new THREE.PointLight(0xffffff, 0.45, 10.5);
-        playerRimLight.position.set(0.95, 2.45, -1.65);
-        scene.add(playerRimLight);
-
-        playerFillLight = new THREE.PointLight(0xf0f6ff, 0.24, 7.5);
-        playerFillLight.position.set(1.55, 1.95, 2.15);
-        scene.add(playerFillLight);
+        // Optimized lighting: skip 3 per-pixel PointLights on mobile for silky 60 FPS (hemiLight + sunLight + envMap provide crisp daylight)
+        playerHeroLight = null;
+        playerRimLight = null;
+        playerFillLight = null;
 
         // 12 Real Amman Commercial Storefronts sourced from Google Maps along the BRT corridor
         buildingTextures = [
@@ -9118,22 +9111,22 @@
         }
 
         // Blue Bilingual Amman Highway Overhead Gantry Sign
-        if (index === 2 || index === 7 || index === 11) {
+        if (index === 3 || index === 8) {
           const gantry = new THREE.Group();
           const beam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.28, 0.28), steelMat);
-          beam.position.set(0, 10.6, 0);
+          beam.position.set(0, 9.5, 0);
           gantry.add(beam);
           [-6.4, 6.4].forEach((gx) => {
-            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 10.9, 6), steelMat);
-            pillar.position.set(gx, 5.45, 0);
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 9.7, 6), steelMat);
+            pillar.position.set(gx, 4.85, 0);
             gantry.add(pillar);
           });
           const signTex = highwaySignTextures[index % highwaySignTextures.length];
           const board = new THREE.Mesh(
-            new THREE.BoxGeometry(7.2, 2.2, 0.16),
+            new THREE.BoxGeometry(5.8, 1.45, 0.14),
             [steelMat, steelMat, steelMat, steelMat, new THREE.MeshBasicMaterial({ map: signTex }), steelMat]
           );
-          board.position.set(0, 10.1, 0.18);
+          board.position.set(0, 9.1, 0.18);
           gantry.add(board);
           g.add(gantry);
         }
@@ -11362,7 +11355,7 @@
 
       function spawnCoin(lane, y, z) {
         if (!BABYLON_SHARED.coinGeo) {
-          const geo = new THREE.CylinderGeometry(0.40, 0.40, 0.11, 24);
+          const geo = new THREE.CylinderGeometry(0.25, 0.25, 0.08, 14);
           geo.rotateX(Math.PI / 2); // Stand upright facing +Z/-Z so Crown faces the camera while spinning on Y!
           BABYLON_SHARED.coinGeo = geo;
           const crownTex = makeCrownCoinTexture();
@@ -11438,7 +11431,7 @@
           else createLowBarrier(otherLane, z - 1.5, 0, 0); // Concrete Jersey
           if (Math.random() < 0.42) createHighBarrier(mainLane, z - 3.2, BUS_ROOF_Y);
           if (Math.random() < 0.28) spawnPowerup(freeLane, 1.15, z - 3.0);
-          return 23;
+          return 26;
         } else if (roll < 0.52) {
           // Pattern 2: Varied Height Trio (Jump over Concrete/Chrome Barrier w/ Coin Arc + Slide Under High Gate + Open Fast Lane)
           const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
@@ -11447,7 +11440,7 @@
           createHighBarrier(lanes[1], z - 2.5, 0);
           spawnCoinLine(lanes[2], z + 3.0, 4, 1.0, false); // Clean open lane
           if (Math.random() < 0.24) spawnPowerup(lanes[1], 0.85, z - 2.5); // Reward for sliding!
-          return 18;
+          return 22;
         } else if (roll < 0.76) {
           // Pattern 3: Staggered Amman Roadwork Slalom (A-Frame / Orange Water Barrier / Rounded Barricade)
           const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
@@ -12250,7 +12243,7 @@
         for (let i = 0; i < sceneryGroups.length; i++) {
           sceneryGroups[i].position.z += moveDist;
           if (sceneryGroups[i].position.z > 24) {
-                sceneryGroups[i].position.z -= 14 * 18;
+                sceneryGroups[i].position.z -= 10 * 18;
                 assignChunkPlaces(sceneryGroups[i]);
               }
         }
@@ -12297,6 +12290,20 @@
 
         for (let i = obstacles.length - 1; i >= 0; i--) {
           const o = obstacles[i];
+          if (o.speedOffset && o.speedOffset > 0) {
+            const safeGap = (o.length ? o.length * 0.5 : 2.2) + 4.0;
+            for (let j = 0; j < obstacles.length; j++) {
+              if (j === i) continue;
+              const other = obstacles[j];
+              if (other.lane === o.lane || other.type === 'rope') {
+                const gap = other.z - o.z;
+                if (gap > -1.0 && gap < safeGap) {
+                  o.speedOffset = 0;
+                  break;
+                }
+              }
+            }
+          }
           const dz = (state.speed + (o.speedOffset || 0)) * dt;
           o.z += dz;
           o.mesh.position.z = o.z;
@@ -13058,25 +13065,37 @@
           }
         });
 
-        // Swipe controls
-        let sx = 0, sy = 0;
+        // Instant Zero-Latency Swipe Controls (triggers immediately in touchmove!)
+        let sx = 0, sy = 0, swipeHandled = false;
         const canvas = document.getElementById('game-canvas');
+        canvas.style.touchAction = 'none';
         canvas.addEventListener('touchstart', (e) => {
-          if (e.touches.length) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+          if (e.touches.length) {
+            sx = e.touches[0].clientX;
+            sy = e.touches[0].clientY;
+            swipeHandled = false;
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+          if (state.screen !== 'playing' || swipeHandled || !e.touches.length) return;
+          const dx = e.touches[0].clientX - sx;
+          const dy = e.touches[0].clientY - sy;
+          if (Math.abs(dx) >= 22 || Math.abs(dy) >= 22) {
+            swipeHandled = true;
+            if (Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
+            else if (dy < 0) doJump();
+            else doSlide();
+          }
         }, { passive: true });
         canvas.addEventListener('touchend', (e) => {
-          if (state.screen !== 'playing' || !e.changedTouches.length) return;
+          if (state.screen !== 'playing' || swipeHandled || !e.changedTouches.length) return;
           const dx = e.changedTouches[0].clientX - sx;
           const dy = e.changedTouches[0].clientY - sy;
-          if (Math.abs(dx) < 24 && Math.abs(dy) < 24) {
+          if (Math.abs(dx) < 22 && Math.abs(dy) < 22) {
             const nowTap = performance.now();
             if (nowTap - state.lastTapTime < 320) activateHoverboardManual();
             state.lastTapTime = nowTap;
-            return;
           }
-          if (Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
-          else if (dy < 0) doJump();
-          else doSlide();
         }, { passive: true });
 
         const btnM2mDebug = document.getElementById('btn-m2m-debug');
