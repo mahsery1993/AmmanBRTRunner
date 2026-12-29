@@ -10590,6 +10590,326 @@
         });
       }
 
+
+      function getKingLongBrtBusTextures() {
+        if (BABYLON_SHARED.kingLongTex) return BABYLON_SHARED.kingLongTex;
+
+        // 1. FRONT FACE TEXTURE (Exact King Long Amman BRT: White Brow + Panoramic Black Windshield + 3 Blue Icons + Red Fascia + GÜRSEL / الباص سريع التردد / King Long / autobus + Triple Headlights + Curved LEDs + Jordanian Green Plate 58-56202)
+        const fc = document.createElement('canvas');
+        fc.width = 512; fc.height = 640;
+        const f = fc.getContext('2d');
+
+        // Base glossy crimson red lower body
+        const redGrad = f.createLinearGradient(0, 380, 0, 640);
+        redGrad.addColorStop(0, '#d61f2c');
+        redGrad.addColorStop(0.55, '#c41926');
+        redGrad.addColorStop(1, '#9e131e');
+        f.fillStyle = redGrad;
+        f.fillRect(0, 0, 512, 640);
+
+        // White aerodynamic rounded upper roof brow
+        const browG = f.createLinearGradient(0, 0, 0, 82);
+        browG.addColorStop(0, '#ffffff');
+        browG.addColorStop(0.75, '#f1f5f9');
+        browG.addColorStop(1, '#cbd5e1');
+        f.fillStyle = browG;
+        f.fillRect(0, 0, 512, 74);
+
+        // Tall jet-black panoramic windshield frame
+        f.fillStyle = '#090d14';
+        f.fillRect(14, 62, 484, 336);
+
+        // Subtle realistic Amman sky & cloud reflection across the dark glass
+        const glassG = f.createLinearGradient(0, 68, 512, 360);
+        glassG.addColorStop(0, 'rgba(30, 58, 108, 0.55)');
+        glassG.addColorStop(0.32, 'rgba(147, 197, 253, 0.34)');
+        glassG.addColorStop(0.55, 'rgba(15, 23, 42, 0.65)');
+        glassG.addColorStop(1, 'rgba(51, 65, 85, 0.35)');
+        f.fillStyle = glassG;
+        f.fillRect(22, 70, 468, 280);
+
+        // Diagonal glossy glass highlight streak
+        f.fillStyle = 'rgba(255,255,255,0.12)';
+        f.beginPath();
+        f.moveTo(40, 70); f.lineTo(175, 70); f.lineTo(80, 340); f.lineTo(22, 340);
+        f.closePath(); f.fill();
+
+        // Top Amber LED Destination Display behind windshield
+        f.fillStyle = '#06080d';
+        f.fillRect(102, 82, 308, 40);
+        f.fillStyle = '#f59e0b';
+        f.font = 'bold 21px Cairo, sans-serif';
+        f.textAlign = 'center';
+        f.fillText('BRT 99  •  الجامعة - صويلح', 256, 109);
+
+        // Subtle yellow interior passenger handrail bar behind lower windshield
+        f.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+        f.lineWidth = 7;
+        f.lineCap = 'round';
+        f.beginPath();
+        f.moveTo(36, 326); f.lineTo(190, 326); f.lineTo(212, 342);
+        f.stroke();
+
+        // Lower black strip below windshield + Dual Black Wipers
+        f.fillStyle = '#0d1117';
+        f.fillRect(14, 344, 484, 58);
+        f.strokeStyle = '#1e293b';
+        f.lineWidth = 7;
+        f.beginPath();
+        f.moveTo(220, 356); f.lineTo(68, 378);
+        f.moveTo(292, 356); f.lineTo(444, 378);
+        f.stroke();
+
+        // Three iconic Blue Accessibility Circles (Wheelchair, Elderly, Stroller)
+        const accX = [212, 256, 300];
+        accX.forEach((ax) => {
+          f.fillStyle = '#1d4ed8';
+          f.beginPath(); f.arc(ax, 384, 16, 0, Math.PI * 2); f.fill();
+          f.strokeStyle = '#bfdbfe'; f.lineWidth = 2; f.stroke();
+          f.fillStyle = '#ffffff';
+          f.beginPath(); f.arc(ax, 379, 3.5, 0, Math.PI * 2); f.fill();
+          f.fillRect(ax - 3.5, 384, 7, 7);
+        });
+
+        // White vertical A-pillar strips at top corners transitioning to crimson
+        f.fillStyle = '#f1f5f9';
+        f.fillRect(0, 0, 14, 260);
+        f.fillRect(498, 0, 14, 260);
+
+        // Red Front Fascia Branding: GÜRSEL | الباص سريع التردد | King Long Emblem | autobus
+        f.fillStyle = '#ffffff';
+        f.textAlign = 'left';
+        f.font = 'italic bold 21px sans-serif';
+        f.fillText('GÜRSEL', 24, 444);
+
+        f.textAlign = 'center';
+        f.font = 'bold 26px Cairo, sans-serif';
+        f.fillText('الباص', 175, 434);
+        f.font = 'bold 14px Cairo, sans-serif';
+        f.fillText('سريع التردد', 175, 452);
+
+        // Silver Circular King Long Emblem
+        const embG = f.createRadialGradient(262, 434, 4, 262, 438, 22);
+        embG.addColorStop(0, '#ffffff');
+        embG.addColorStop(0.6, '#cbd5e1');
+        embG.addColorStop(1, '#475569');
+        f.fillStyle = embG;
+        f.beginPath(); f.arc(262, 438, 21, 0, Math.PI * 2); f.fill();
+        f.strokeStyle = '#94a3b8'; f.lineWidth = 2.5; f.stroke();
+        f.fillStyle = '#1e293b';
+        f.beginPath(); f.moveTo(248, 440); f.lineTo(262, 425); f.lineTo(276, 440); f.lineTo(262, 434); f.closePath(); f.fill();
+
+        f.fillStyle = '#ffffff';
+        f.textAlign = 'right';
+        f.font = 'bold 20px sans-serif';
+        f.fillText('autobus', 488, 444);
+
+        // Silver Metallic Horizontal Grille Bar with "KING LONG" + Triple Circular Headlights (O O O)
+        const barG = f.createLinearGradient(0, 470, 0, 514);
+        barG.addColorStop(0, '#f8fafc');
+        barG.addColorStop(0.5, '#cbd5e1');
+        barG.addColorStop(1, '#64748b');
+        f.fillStyle = barG;
+        f.beginPath();
+        f.moveTo(14, 468); f.lineTo(498, 468); f.lineTo(486, 516); f.lineTo(26, 516);
+        f.closePath(); f.fill();
+        f.strokeStyle = '#334155'; f.lineWidth = 2; f.stroke();
+
+        // KING LONG text in center of silver bar
+        f.fillStyle = '#475569';
+        f.textAlign = 'center';
+        f.font = 'bold 20px sans-serif';
+        f.fillText('KING LONG', 256, 502);
+
+        // Triple circular projector headlights on left & right
+        [[46, 80, 114], [398, 432, 466]].forEach((group) => {
+          group.forEach((hx) => {
+            f.fillStyle = '#1e293b';
+            f.beginPath(); f.arc(hx, 492, 14, 0, Math.PI * 2); f.fill();
+            f.fillStyle = '#f8fafc';
+            f.beginPath(); f.arc(hx, 492, 10, 0, Math.PI * 2); f.fill();
+            f.fillStyle = '#fef9c3';
+            f.beginPath(); f.arc(hx, 492, 5.5, 0, Math.PI * 2); f.fill();
+          });
+        });
+
+        // Curved lower bumper panel seam
+        f.strokeStyle = 'rgba(69, 10, 10, 0.55)';
+        f.lineWidth = 3;
+        f.beginPath();
+        f.moveTo(128, 628); f.quadraticCurveTo(138, 534, 172, 534);
+        f.lineTo(340, 534); f.quadraticCurveTo(374, 534, 384, 628);
+        f.stroke();
+
+        // 5 Curved White LED Daytime Running Light Dots on each bumper corner + Round Fog Light
+        [0, 1, 2, 3, 4].forEach((k) => {
+          const lx = 30 + k * 14, ly = 532 + Math.pow(k, 1.35) * 8;
+          const rx = 482 - k * 14, ry = ly;
+          f.fillStyle = '#ffffff';
+          f.beginPath(); f.arc(lx, ly, 4.2, 0, Math.PI * 2); f.fill();
+          f.beginPath(); f.arc(rx, ry, 4.2, 0, Math.PI * 2); f.fill();
+        });
+        [44, 468].forEach((fx) => {
+          f.fillStyle = '#cbd5e1';
+          f.beginPath(); f.arc(fx, 598, 10, 0, Math.PI * 2); f.fill();
+          f.fillStyle = '#ffffff';
+          f.beginPath(); f.arc(fx, 598, 5.5, 0, Math.PI * 2); f.fill();
+        });
+
+        // Authentic Jordanian Green Public Transport Plate (58-56202)
+        f.fillStyle = '#0f172a';
+        f.fillRect(190, 558, 132, 36);
+        f.fillStyle = '#ffffff';
+        f.fillRect(193, 561, 126, 30);
+        f.fillStyle = '#008751';
+        f.fillRect(193, 561, 24, 30);
+        f.fillStyle = '#ffffff';
+        f.font = 'bold 8px sans-serif';
+        f.textAlign = 'center';
+        f.fillText('JO', 205, 581);
+        f.fillStyle = '#0f172a';
+        f.font = 'bold 21px monospace';
+        f.fillText('58-56202', 268, 584);
+
+        const frontTex = new THREE.CanvasTexture(fc);
+        frontTex.encoding = THREE.sRGBEncoding;
+
+        // 2. SIDE LIVERY TEXTURE (White Roof + Full Jet-Black Tinted Glass Belt + Double Glass Doors + Crimson Red Lower Body + عمّان AMMAN + الباص سريع التردد + GÜRSEL + White Amman Skyline Silhouette!)
+        const sc = document.createElement('canvas');
+        sc.width = 1024; sc.height = 384;
+        const s = sc.getContext('2d');
+
+        // Crimson Red lower half
+        const sRed = s.createLinearGradient(0, 210, 0, 384);
+        sRed.addColorStop(0, '#d61f2c');
+        sRed.addColorStop(0.65, '#be1824');
+        sRed.addColorStop(1, '#99121c');
+        s.fillStyle = sRed;
+        s.fillRect(0, 0, 1024, 384);
+
+        // Pure glossy white top roof band
+        s.fillStyle = '#f8fafc';
+        s.fillRect(0, 0, 1024, 46);
+        s.fillStyle = '#cbd5e1';
+        s.fillRect(0, 44, 1024, 4);
+
+        // Jet-black full-length panoramic window band
+        s.fillStyle = '#0a0e16';
+        s.fillRect(0, 48, 1024, 166);
+
+        // Subtle sky reflection across side windows + vertical mullions + upper sliding vent panes
+        const winG = s.createLinearGradient(0, 52, 0, 206);
+        winG.addColorStop(0, 'rgba(56, 122, 208, 0.34)');
+        winG.addColorStop(0.45, 'rgba(15, 23, 42, 0.55)');
+        winG.addColorStop(1, 'rgba(30, 41, 59, 0.35)');
+        s.fillStyle = winG;
+        s.fillRect(18, 56, 976, 148);
+
+        // Window divider pillars & top vent rails
+        s.fillStyle = '#06090f';
+        for (let wx = 120; wx < 980; wx += 112) {
+          s.fillRect(wx, 48, 12, 166);
+        }
+        s.fillStyle = 'rgba(0,0,0,0.65)';
+        s.fillRect(18, 96, 976, 5);
+
+        // Double-leaf black glass passenger door (center) with yellow-black step hazard bar
+        s.fillStyle = '#0c111b';
+        s.fillRect(450, 54, 114, 314);
+        s.strokeStyle = '#334155'; s.lineWidth = 3;
+        s.strokeRect(456, 62, 48, 290);
+        s.strokeRect(510, 62, 48, 290);
+        s.fillStyle = '#facc15';
+        s.fillRect(452, 356, 110, 12);
+        s.fillStyle = '#111827';
+        for (let hx = 456; hx < 556; hx += 18) s.fillRect(hx, 356, 9, 12);
+
+        // Red rear diagonal pillar accent
+        s.fillStyle = '#c81d2a';
+        s.beginPath();
+        s.moveTo(965, 48); s.lineTo(1024, 48); s.lineTo(1024, 214); s.lineTo(988, 214);
+        s.closePath(); s.fill();
+
+        // GÜRSEL / autobus branding near front
+        s.fillStyle = '#ffffff';
+        s.textAlign = 'left';
+        s.font = 'italic bold 26px sans-serif';
+        s.fillText('GÜRSEL', 86, 286);
+        s.font = 'bold 20px sans-serif';
+        s.fillText('autobus', 184, 312);
+        s.fillStyle = 'rgba(255,255,255,0.65)';
+        s.fillRect(86, 298, 90, 2);
+
+        // Iconic white "عمّان AMMAN" stylized logo
+        s.fillStyle = '#ffffff';
+        s.textAlign = 'center';
+        s.font = 'bold 42px Cairo, sans-serif';
+        s.fillText('عمّان', 655, 290);
+        s.font = 'bold 26px sans-serif';
+        s.fillText('AMMAN', 655, 324);
+
+        // "الباص سريع التردد" + BRT badge
+        s.font = 'bold 26px Cairo, sans-serif';
+        s.fillText('الباص', 795, 282);
+        s.font = 'bold 14px Cairo, sans-serif';
+        s.fillText('سريع التردد', 795, 302);
+        s.font = 'bold 24px sans-serif';
+        s.fillText('BRT', 795, 330);
+
+        // White Amman Skyline Silhouette sweeping across the rear red body!
+        s.fillStyle = 'rgba(255,255,255,0.92)';
+        s.beginPath();
+        s.moveTo(855, 376); s.lineTo(855, 312); s.lineTo(874, 312); s.lineTo(874, 274);
+        s.lineTo(886, 274); s.lineTo(886, 318); s.lineTo(906, 250); s.lineTo(916, 250);
+        s.lineTo(916, 320); s.lineTo(936, 286); s.lineTo(954, 286); s.lineTo(954, 232);
+        s.lineTo(966, 232); s.lineTo(966, 294); s.lineTo(984, 294); s.lineTo(984, 224);
+        s.lineTo(1004, 224); s.lineTo(1004, 376);
+        s.closePath(); s.fill();
+
+        // Amber side marker lights
+        [290, 595, 845].forEach((mx) => {
+          s.fillStyle = '#f97316';
+          s.fillRect(mx, 342, 16, 7);
+        });
+
+        const sideTex = new THREE.CanvasTexture(sc);
+        sideTex.encoding = THREE.sRGBEncoding;
+
+        // 3. REAR FACE TEXTURE
+        const bc = document.createElement('canvas');
+        bc.width = 512; bc.height = 640;
+        const b = bc.getContext('2d');
+        b.fillStyle = '#c41926';
+        b.fillRect(0, 0, 512, 640);
+        b.fillStyle = '#f8fafc';
+        b.fillRect(0, 0, 512, 74);
+        b.fillStyle = '#0a0e16';
+        b.fillRect(26, 76, 460, 210);
+        b.fillStyle = '#f59e0b';
+        b.font = 'bold 28px sans-serif';
+        b.textAlign = 'center';
+        b.fillText('99', 256, 124);
+        b.fillStyle = '#ffffff';
+        b.font = 'bold 38px Cairo, sans-serif';
+        b.fillText('الباص سريع التردد', 256, 374);
+        b.font = 'bold 28px sans-serif';
+        b.fillText('AMMAN BRT', 256, 418);
+        // Green plate
+        b.fillStyle = '#ffffff';
+        b.fillRect(193, 540, 126, 30);
+        b.fillStyle = '#008751';
+        b.fillRect(193, 540, 24, 30);
+        b.fillStyle = '#0f172a';
+        b.font = 'bold 21px monospace';
+        b.fillText('58-56202', 268, 563);
+
+        const backTex = new THREE.CanvasTexture(bc);
+        backTex.encoding = THREE.sRGBEncoding;
+
+        BABYLON_SHARED.kingLongTex = { frontTex, sideTex, backTex };
+        return BABYLON_SHARED.kingLongTex;
+      }
+
       function createBRTBus(lane, z, hasRamp, moving) {
         initSharedVehicleGeos();
         const length = 11.5;
@@ -10669,19 +10989,20 @@
         }
 
         if (!BABYLON_SHARED.busMats) {
+          const klTex = getKingLongBrtBusTextures();
           BABYLON_SHARED.busMats = {
-            roof: new THREE.MeshPhysicalMaterial({ color: 0xeaf0f7, roughness: 0.24, metalness: 0.10, clearcoat: 1.0, clearcoatRoughness: 0.07, reflectivity: 0.55, envMapIntensity: 1.55 }),
-            side: new THREE.MeshPhysicalMaterial({ map: busSideTex, roughness: 0.22, metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.55, envMapIntensity: 1.65 }),
-            back: new THREE.MeshPhysicalMaterial({ map: busBackTex, roughness: 0.24, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.55, envMapIntensity: 1.55 }),
-            fronts: busFrontTextures.map((ft) => new THREE.MeshPhysicalMaterial({ map: ft, roughness: 0.22, metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.55, envMapIntensity: 1.65 })),
-            glassGloss: new THREE.MeshPhysicalMaterial({
-              color: 0x09101d, transparent: true, opacity: 0.34, roughness: 0.03, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.03, reflectivity: 0.96, envMapIntensity: 2.35
+            roof: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.06, envMapIntensity: 1.0 }),
+            side: new THREE.MeshStandardMaterial({ map: klTex.sideTex, roughness: 0.26, metalness: 0.10, envMapIntensity: 1.15 }),
+            back: new THREE.MeshStandardMaterial({ map: klTex.backTex, roughness: 0.28, metalness: 0.10, envMapIntensity: 1.05 }),
+            fronts: [new THREE.MeshStandardMaterial({ map: klTex.frontTex, roughness: 0.24, metalness: 0.12, envMapIntensity: 1.25 })],
+            glassGloss: new THREE.MeshStandardMaterial({
+              color: 0x09101d, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.25, envMapIntensity: 1.65
             }),
-            pillar: new THREE.MeshPhysicalMaterial({ color: 0xd8e0ea, roughness: 0.24, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.07 }),
+            pillar: new THREE.MeshStandardMaterial({ color: 0xc81e2b, roughness: 0.28, metalness: 0.12 }),
             chrome: GEO_CACHE.chromeMat,
             trim: GEO_CACHE.trimMat,
-            bumper: new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, roughness: 0.30, metalness: 0.14, clearcoat: 0.85, clearcoatRoughness: 0.10 }),
-            ac: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.42, metalness: 0.08, envMapIntensity: 1.0 }),
+            bumper: new THREE.MeshStandardMaterial({ color: 0xbe1824, roughness: 0.30, metalness: 0.10 }),
+            ac: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.05, envMapIntensity: 0.9 }),
             ledRed: GEO_CACHE.tlEmissive,
             ledAmber: GEO_CACHE.amberEmissive,
             ledWhite: GEO_CACHE.hlEmissive
@@ -10739,18 +11060,13 @@
         g.add(rearGlassOverlay);
 
         // 4. Sculpted 3D Rear (+Z) & Front (-Z) Bumpers, Chrome Trim, License Plate & Exhaust
-        const rBumper = new THREE.Mesh(new THREE.BoxGeometry(BUS_WIDTH + 0.04, 0.36, 0.22), BM.bumper);
-        rBumper.position.set(0, 0.56, length / 2 - 0.01);
+        const rBumper = new THREE.Mesh(new THREE.BoxGeometry(BUS_WIDTH + 0.02, 0.20, 0.14), BM.bumper);
+        rBumper.position.set(0, 0.44, length / 2 - 0.04);
         g.add(rBumper);
         const rLowerDiff = new THREE.Mesh(new THREE.BoxGeometry(BUS_WIDTH - 0.16, 0.14, 0.18), trimMat);
         rLowerDiff.position.set(0, 0.36, length / 2 + 0.01);
         g.add(rLowerDiff);
-        const chromeTrim = new THREE.Mesh(new THREE.BoxGeometry(BUS_WIDTH - 0.52, 0.055, 0.06), chromeMat);
-        chromeTrim.position.set(0, 1.02, length / 2 - 0.04);
-        g.add(chromeTrim);
-        const rPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.16), GEO_CACHE.plateBrtMat);
-        rPlate.position.set(0, 0.58, length / 2 + 0.11);
-        g.add(rPlate);
+        // Front King Long chrome bar & Jordanian green 58-56202 plate are rendered cleanly in frontTex!
         // Dual chrome exhaust pipes under rear bumper
         [-0.78, -0.64].forEach((ex) => {
           const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.18, 10), chromeMat);
@@ -10784,47 +11100,26 @@
         crown.position.set(0, 3.33, length / 2 - 1.45);
         g.add(crown);
 
-        // 6. Articulated Twin-Arm Transit Side Mirrors (at front -Z corners)
+        // 6. Signature King Long Tall Twin-Arm Side Mirrors at Front (+Z facing player!)
         [-1, 1].forEach((side) => {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.06), trimMat);
-          arm.position.set(side * (BUS_WIDTH / 2 + 0.14), 2.56, -length / 2 + 0.16);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.055, 0.18), trimMat);
+          arm.position.set(side * (BUS_WIDTH / 2 + 0.10), 2.74, length / 2 - 0.04);
           g.add(arm);
-          const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.15), trimMat);
-          m.position.set(side * (BUS_WIDTH / 2 + 0.28), 2.32, -length / 2 + 0.08);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.56, 0.14), trimMat);
+          m.position.set(side * (BUS_WIDTH / 2 + 0.22), 2.46, length / 2 + 0.04);
           g.add(m);
         });
 
-        // 7. Recessed 3D Vertical Red LED Brake Lights (+Z) + Roof 3rd Brake Bar + Glowing Halos & Headlights (-Z)
-        const topBrake = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.075, 0.06), BM.ledRed);
-        topBrake.position.set(0, 3.12, length / 2 - 0.04);
-        g.add(topBrake);
-        [-0.94, 0.94].forEach((hx) => {
-          // Recessed dark housing
-          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.07), trimMat);
-          housing.position.set(hx, 1.38, length / 2 - 0.04);
-          g.add(housing);
-          // Glowing red vertical LED cluster
-          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.52, 0.09), BM.ledRed);
-          tl.position.set(hx, 1.38, length / 2 - 0.02);
-          g.add(tl);
-          // Amber turn signal core
-          const tlCore = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.105), BM.ledAmber);
-          tlCore.position.set(hx, 1.38, length / 2 - 0.01);
-          g.add(tlCore);
-          // Realistic soft red brake glow halo!
-          const tGlow = new THREE.Sprite(GEO_CACHE.redGlowMat);
-          tGlow.scale.set(0.95, 1.15, 1);
-          tGlow.position.set(hx, 1.38, length / 2 + 0.10);
-          g.add(tGlow);
-
-          // Front Xenon LED Headlights (-Z) + white glow halo
-          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.17, 0.08), BM.ledWhite);
-          hl.position.set(hx, 0.86, -length / 2 - 0.03);
-          g.add(hl);
+        // 7. King Long Front Triple Projector Headlight Halos (+Z) & Rear Vertical Red LED Taillights (-Z)
+        [-0.92, 0.92].forEach((hx) => {
           const hGlow = new THREE.Sprite(GEO_CACHE.whiteGlowMat);
-          hGlow.scale.set(0.92, 0.56, 1);
-          hGlow.position.set(hx, 0.86, -length / 2 - 0.12);
+          hGlow.scale.set(0.92, 0.52, 1);
+          hGlow.position.set(hx, 1.02, length / 2 + 0.08);
           g.add(hGlow);
+
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.50, 0.08), BM.ledRed);
+          tl.position.set(hx, 1.36, -length / 2 - 0.02);
+          g.add(tl);
         });
 
         // 8. Recessed Wheel Wells & 6 Rotating Heavy-Duty 6-Spoke Commercial Bus Wheels
