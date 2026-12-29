@@ -1520,6 +1520,13 @@
     .v2-nav-tab.center-home svg { width: 30px; height: 30px; filter: none; }
     .v2-nav-tab .v2-badge-red { top: 4px; left: 16%; }
 
+  
+    button, .touch-btn, .v2-feat-btn, .v2-nav-tab, .v2-hex-play, .mode-pill {
+      touch-action: manipulation !important;
+      -webkit-tap-highlight-color: transparent !important;
+      user-select: none !important;
+    }
+
   </style>
 </head>
 <body>
@@ -7706,9 +7713,9 @@
 
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x8bc3ee);
-        scene.fog = new THREE.FogExp2(0xdce6ee, 0.0040);
+        scene.fog = new THREE.FogExp2(0xdce6ee, 0.0082);
 
-        camera = new THREE.PerspectiveCamera(58, container.clientWidth / container.clientHeight, 0.1, 260);
+        camera = new THREE.PerspectiveCamera(58, container.clientWidth / container.clientHeight, 0.1, 320);
         camera.position.set(1.8, 2.3, 4.2);
         camera.lookAt(0, 1.35, 0);
 
@@ -7718,7 +7725,7 @@
         renderer.setSize(container.clientWidth, container.clientHeight);
         renderer.outputEncoding = THREE.sRGBEncoding;
         // 06. Real-Time Soft Shadows (PCFSoftShadowMap on high/ultra with tight high-texel frustum)
-        renderer.shadowMap.enabled = (save.settings.quality === 'high' || save.settings.quality === 'ultra');
+        renderer.shadowMap.enabled = (save.settings.quality === 'ultra');
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.02;
@@ -8207,7 +8214,7 @@
           }
         });
 
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 14; i++) {
           const chunk = createSceneryChunk(12 - i * 18, i);
           sceneryGroups.push(chunk);
           scene.add(chunk);
@@ -9111,14 +9118,14 @@
         }
 
         // Blue Bilingual Amman Highway Overhead Gantry Sign
-        if (index === 2 || index === 6) {
+        if (index === 2 || index === 7 || index === 11) {
           const gantry = new THREE.Group();
           const beam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.28, 0.28), steelMat);
-          beam.position.set(0, 7.9, 0);
+          beam.position.set(0, 10.6, 0);
           gantry.add(beam);
           [-6.4, 6.4].forEach((gx) => {
-            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 8.2, 6), steelMat);
-            pillar.position.set(gx, 4.1, 0);
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 10.9, 6), steelMat);
+            pillar.position.set(gx, 5.45, 0);
             gantry.add(pillar);
           });
           const signTex = highwaySignTextures[index % highwaySignTextures.length];
@@ -9126,7 +9133,7 @@
             new THREE.BoxGeometry(7.2, 2.2, 0.16),
             [steelMat, steelMat, steelMat, steelMat, new THREE.MeshBasicMaterial({ map: signTex }), steelMat]
           );
-          board.position.set(0, 7.4, 0.18);
+          board.position.set(0, 10.1, 0.18);
           gantry.add(board);
           g.add(gantry);
         }
@@ -9134,10 +9141,10 @@
         // Iconic Amman Overhead Pedestrian Footbridge (جسر مشاة الجامعة الأردنية)
         if (index === 3) {
           const deck = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.45, 2.6), stoneTrimMat);
-          deck.position.set(0, 5.85, 0);
+          deck.position.set(0, 9.2, 0);
           g.add(deck);
           const topBeam = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.20, 2.7), GEO_CACHE.crimsonMat);
-          topBeam.position.set(0, 7.1, 0);
+          topBeam.position.set(0, 10.45, 0);
           g.add(topBeam);
         }
 
@@ -12022,7 +12029,7 @@
             state.jetpackCoinTimer -= dt;
             if (state.jetpackCoinTimer <= 0) {
               state.jetpackCoinTimer = 0.24;
-              spawnCoin(state.lane, 6.25, -42);
+              spawnCoin(state.lane, 5.45, -42);
             }
           }
         }
@@ -12243,7 +12250,7 @@
         for (let i = 0; i < sceneryGroups.length; i++) {
           sceneryGroups[i].position.z += moveDist;
           if (sceneryGroups[i].position.z > 24) {
-                sceneryGroups[i].position.z -= 8 * 18;
+                sceneryGroups[i].position.z -= 14 * 18;
                 assignChunkPlaces(sceneryGroups[i]);
               }
         }
@@ -12423,7 +12430,7 @@
         const wasGrounded = state.grounded;
         state.groundY = supportY;
         if (state.activePowerups.jetpack > 0) {
-          state.playerY += (6.2 - state.playerY) * Math.min(1, dt * 6.5);
+          state.playerY += (5.2 - state.playerY) * Math.min(1, dt * 6.5);
           state.velY = 0;
           state.grounded = false;
           state.sliding = false;
@@ -12787,6 +12794,10 @@
         lastTime = now;
         // Exponential frame-time smoothing eliminates browser micro-stutter for silky 60 FPS motion
         smoothDt = smoothDt * 0.78 + rawDt * 0.22;
+        if (state.screen === 'menu') {
+          fpsFrames = 0;
+          return;
+        }
         update(smoothDt);
         renderer.render(scene, camera);
         fpsFrames++;
@@ -13369,7 +13380,7 @@
             }
           } else if (act === 'set-qual') {
             save.settings.quality = val;
-            renderer.shadowMap.enabled = (val === 'high' || val === 'ultra');
+            renderer.shadowMap.enabled = (val === 'ultra');
             const pr = val === 'ultra' ? 2 : val === 'high' ? 1.6 : val === 'medium' ? 1.25 : 1;
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pr));
             persistSave();
@@ -13392,10 +13403,15 @@
         });
 
         // On-screen buttons
-        document.getElementById('btn-left').addEventListener('click', () => moveLane(-1));
-        document.getElementById('btn-right').addEventListener('click', () => moveLane(1));
-        document.getElementById('btn-up').addEventListener('click', doJump);
-        document.getElementById('btn-down').addEventListener('click', doSlide);
+        const bindFastBtn = (id, fn) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); }, { passive: false });
+        };
+        bindFastBtn('btn-left', () => moveLane(-1));
+        bindFastBtn('btn-right', () => moveLane(1));
+        bindFastBtn('btn-up', doJump);
+        bindFastBtn('btn-down', doSlide);
       }
 
       window.onload = function () {
