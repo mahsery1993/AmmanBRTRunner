@@ -1808,6 +1808,68 @@
     }
 
   </style>
+  <style id="hud-clean-mobile-fix">
+    /* Row 1: Single crisp horizontal top HUD bar — Pause button NEVER wraps behind GPS bar */
+    .hud-top, #hud-top {
+      flex-wrap: nowrap !important;
+      gap: 4px !important;
+      padding: 8px 8px 0 8px !important;
+      align-items: center !important;
+    }
+    .hud-top .pill, .hud-pill, #hud-dist-pill, #hud-coins-pill, #hud-level-pill {
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+      white-space: nowrap !important;
+      min-height: 30px !important;
+    }
+    #pause-btn, #mute-btn, .hud-icon-btn {
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+      font-size: 13px !important;
+      flex-shrink: 0 !important;
+    }
+    /* Row 2: Slim Amman GPS Pill */
+    #amman-gps-bar {
+      top: 46px !important;
+      max-width: 92vw !important;
+    }
+    /* Row 3: Rush Hour Banner */
+    #rush-hour-banner {
+      top: 80px !important;
+      font-size: 12px !important;
+      padding: 5px 12px !important;
+      z-index: 58 !important;
+    }
+    /* Row 4: Toast cleanly below Rush Hour */
+    #toast, .toast {
+      top: 116px !important;
+      bottom: auto !important;
+      font-size: 12px !important;
+      max-width: 88vw !important;
+      z-index: 64 !important;
+    }
+    /* Row 5: Quick Quest & Boss Bar */
+    #quick-quest-pill {
+      top: 152px !important;
+      font-size: 11.5px !important;
+    }
+    #boss-hud-bar {
+      top: 186px !important;
+      font-size: 11.5px !important;
+    }
+    /* Right Rail: Power-Up Chips cleanly BELOW top pills & banners (zero overlap!) */
+    #powerup-hud {
+      top: 156px !important;
+      right: 10px !important;
+      gap: 5px !important;
+      z-index: 45 !important;
+    }
+    .pu-chip {
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+    }
+  </style>
 </head>
 <body>
   <div id="game-container">
@@ -2136,12 +2198,11 @@
     </div>
 
     <!-- RUSH HOUR 2X COINS BANNER -->
-    <div id="boss-hud-bar" style="position:fixed;top:140px;left:50%;transform:translateX(-50%);z-index:63;display:none;background:linear-gradient(135deg,rgba(127,29,29,0.92),rgba(15,23,42,0.94));border:1.5px solid #ef4444;color:#fecaca;padding:6px 14px;border-radius:14px;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(239,68,68,0.45);min-width:210px;text-align:center;pointer-events:none;"></div>
-      <div id="quick-quest-pill" style="position:fixed;top:106px;left:50%;transform:translateX(-50%);z-index:62;display:none;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,58,138,0.92));border:1.5px solid #facc15;color:#fef08a;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.45);white-space:nowrap;pointer-events:none;"></div>
+    <div id="boss-hud-bar" style="position:fixed;top:158px;left:50%;transform:translateX(-50%);z-index:63;display:none;background:linear-gradient(135deg,rgba(127,29,29,0.92),rgba(15,23,42,0.94));border:1.5px solid #ef4444;color:#fecaca;padding:6px 14px;border-radius:14px;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(239,68,68,0.45);min-width:210px;text-align:center;pointer-events:none;"></div>
+      <div id="quick-quest-pill" style="position:fixed;top:124px;left:50%;transform:translateX(-50%);z-index:62;display:none;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,58,138,0.92));border:1.5px solid #facc15;color:#fef08a;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.45);white-space:nowrap;pointer-events:none;"></div>
       <div id="rush-hour-banner">🚦 ساعة الذروة! عملات ×2</div>
 
-    <!-- ARCADE SPEED LINES OVERLAY -->
-    <div id="speed-lines"></div>
+    <!-- ARCADE SPEED LINES OVERLAY (deduplicated) -->
 
     <!-- FIRST-RUN INTERACTIVE TUTORIAL HINT -->
     <div id="tutorial-hint">⬆️ اسحب للأعلى للقفز</div>
@@ -7615,6 +7676,7 @@
           customGlb.activeName = '';
 
           if (pBodyPivot) pBodyPivot.visible = false;
+          if (typeof rebuildPlayerAccessories === 'function') rebuildPlayerAccessories();
 
           // Attach sculpted 3D Black Backpack + Crisp Jordanian Flag onto Spine bone so it moves naturally!
           const spineBone = model.getObjectByName('Spine');
@@ -8083,7 +8145,7 @@
         state.fovPunch = 8.5;
         state.shakeTime = 0.22;
         Sound.overdrive();
-        if (Sound && Sound.bgmAudio) { try { Sound.bgmAudio.playbackRate = 1.12; } catch(e){} }
+        if (Sound && Sound._bgm) { try { Sound._bgm.playbackRate = 1.12; } catch(e){} }
         spawnShockwave(state.playerX, state.groundY, 0, 0xfacc15, 7.8);
         flashEdge('rgba(250, 204, 21, 0.82)');
         showToast('🔥 وضع الدبكة السريع! حصانة وتحطيم وقروش ×2!');
@@ -8249,6 +8311,37 @@
         sunLight.position.set(24, 38, 18);
         sunLight.castShadow = false;
         scene.add(sunLight);
+        // Blender 3-Point Lookdev Cool Rim/Backlight for crisp 3D edge highlights on characters & vehicles
+        const bRimLight = new THREE.DirectionalLight(0x93c5fd, 0.58);
+        bRimLight.position.set(-14, 18, -32);
+        scene.add(bRimLight);
+        window.blenderRimLight = bRimLight;
+
+        // Preload Blender-grade Sculpted Falcon & Hard-Surface Beveled Amman Taxi GLBs
+        window.HQ_FALCON_GLB = null;
+        window.HQ_TAXI_GLB = null;
+        if (typeof THREE.GLTFLoader === 'function') {
+          const hqLoader = new THREE.GLTFLoader();
+          fetch('./models/falcon_companion.glb')
+            .then((r) => r.ok ? r.arrayBuffer() : null)
+            .then((buf) => {
+              if (!buf) return;
+              hqLoader.parse(buf, '', (gltf) => {
+                if (gltf && gltf.scene) {
+                  window.HQ_FALCON_GLB = gltf.scene;
+                  if (typeof ensureCompanionMesh === 'function') ensureCompanionMesh();
+                }
+              });
+            }).catch(() => {});
+          fetch('./models/amman_taxi_hq.glb')
+            .then((r) => r.ok ? r.arrayBuffer() : null)
+            .then((buf) => {
+              if (!buf) return;
+              hqLoader.parse(buf, '', (gltf) => {
+                if (gltf && gltf.scene) window.HQ_TAXI_GLB = gltf.scene;
+              });
+            }).catch(() => {});
+        }
 
         rimLight = new THREE.DirectionalLight(0x7db9ff, 0.0);
         rimLight.visible = false;
@@ -11293,6 +11386,7 @@
       }
 
       function applyCharacterAppearance() {
+        if (typeof rebuildPlayerAccessories === 'function') rebuildPlayerAccessories();
         const ch = CHARACTERS.find((c) => c.id === save.selectedChar) || CHARACTERS[0];
         const out = OUTFITS.find((o) => o.id === save.selectedOutfit) || OUTFITS[0];
         const sh = SHOES_LIST.find((s) => s.id === save.selectedShoe) || SHOES_LIST[0];
@@ -11764,7 +11858,20 @@
         return BABYLON_SHARED.kingLongTex;
       }
 
+      // Anti-Overlap Spatial Guard: guarantees NO two buses, cars, or barriers ever clip into each other!
+      function isLaneClear(lane, z, halfLen, allowBusConvoy) {
+        const margin = allowBusConvoy ? 0.8 : 4.2;
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (o.lane !== lane && o.type !== 'rope') continue;
+          const oHalf = o.length ? (o.length * 0.5) : 1.4;
+          if (Math.abs(o.z - z) < (halfLen + oHalf + margin)) return false;
+        }
+        return true;
+      }
+
       function createBRTBus(lane, z, hasRamp, moving) {
+        if (!isLaneClear(lane, z, hasRamp ? 7.6 : 6.0, true)) return;
         initSharedVehicleGeos();
         const length = 11.5;
         const g = new THREE.Group();
@@ -12050,15 +12157,38 @@
       }
 
       function createTrafficCar(lane, z) {
+        if (!isLaneClear(lane, z, 2.8, false)) return;
         initSharedVehicleGeos();
         const r = Math.random();
         let g, len = 4.35;
+        function cloneHqAmmanCar(paintHex, isTaxi) {
+          const wrap = new THREE.Group();
+          const car = window.HQ_TAXI_GLB.clone(true);
+          car.traverse((o) => {
+            if (o.isMesh && o.name === 'CarBody' && !isTaxi && o.material) {
+              o.material = o.material.clone();
+              o.material.color.setHex(paintHex);
+            }
+            if (o.name === 'TaxiSign') o.visible = !!isTaxi;
+          });
+          car.rotation.y = Math.PI; // Face toward approaching player (+Z)
+          wrap.add(car);
+          if (typeof makeContactShadowTexture === 'function') {
+            const sh = new THREE.Mesh(
+              new THREE.PlaneGeometry(2.55, 5.1),
+              new THREE.MeshBasicMaterial({ map: makeContactShadowTexture(), transparent: true, opacity: 0.45, depthWrite: false })
+            );
+            sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; wrap.add(sh);
+          }
+          return wrap;
+        }
         if (r < 0.36) {
-          g = REAL_VEHICLES.taxi ? wrapRealVehicle(REAL_VEHICLES.taxi, 2.45, 4.95, 2.22, 0.68) : createYellowTaxi(0xeab308, true);
+          g = window.HQ_TAXI_GLB ? cloneHqAmmanCar(0xf5be16, true) : (REAL_VEHICLES.taxi ? wrapRealVehicle(REAL_VEHICLES.taxi, 2.45, 4.95, 2.22, 0.68) : createYellowTaxi(0xeab308, true));
           len = 4.35;
         } else if (r < 0.64) {
           const pal = [0xf1f5f9, 0x94a3b8, 0x1e3a8a, 0x27272a, 0x991b1b];
-          g = REAL_VEHICLES.sedan ? wrapRealVehicle(REAL_VEHICLES.sedan, 2.45, 4.95, 2.22, 0.66) : createYellowTaxi(pal[Math.floor(Math.random() * pal.length)], false);
+          const chosen = pal[Math.floor(Math.random() * pal.length)];
+          g = window.HQ_TAXI_GLB ? cloneHqAmmanCar(chosen, false) : (REAL_VEHICLES.sedan ? wrapRealVehicle(REAL_VEHICLES.sedan, 2.45, 4.95, 2.22, 0.66) : createYellowTaxi(chosen, false));
           len = 4.35;
         } else if (r < 0.86) {
           const pal = [0xf8fafc, 0x1e293b, 0x64748b, 0x334155];
@@ -12206,6 +12336,7 @@
       }
 
       function createLowBarrier(lane, z, baseY, forcedVariant) {
+        if ((baseY || 0) < 0.5 && !isLaneClear(lane, z, 1.8, false)) return;
         const A = getSharedBarrierAssets();
         const g = new THREE.Group();
         g.position.set(LANE_X[lane], baseY, z);
@@ -12349,6 +12480,7 @@
       }
 
       function createHighBarrier(lane, z, baseY) {
+        if ((baseY || 0) < 0.5 && !isLaneClear(lane, z, 1.8, false)) return;
         const A = getSharedBarrierAssets();
         const g = new THREE.Group();
         g.position.set(LANE_X[lane], baseY, z);
@@ -12573,38 +12705,145 @@
           playerGroup.remove(playerAccGroup);
           playerAccGroup = null;
         }
-        const accId = (save && save.selectedAccessory) || 'none';
-        if (accId === 'none') return;
         const g = new THREE.Group();
+        const isChild = (save && save.selectedChar === 'child');
+        const hScale = isChild ? 0.78 : 1.0;
+
+        // 1. 3D BACKPACKS (jordan, crimson, cyber, petra) — visibly rendered on ALL 7 GLB characters!
+        const bpId = (save && save.selectedBackpack) || 'jordan';
+        const accId = (save && save.selectedAccessory) || 'none';
+        const showPack = (accId === 'flag_pack') ? 'jordan' : bpId;
+        if (showPack) {
+          const bpColors = {
+            jordan:  { body: 0x181c24, trim: 0x334155, glow: false, flag: true },
+            crimson: { body: 0xdc2626, trim: 0xf8fafc, glow: false, flag: false },
+            cyber:   { body: 0x0f172a, trim: 0x22d3ee, glow: true,  flag: false },
+            petra:   { body: 0xb45309, trim: 0xfacc15, glow: false, flag: false }
+          };
+          const cfg = bpColors[showPack] || bpColors.jordan;
+          const bagMat = new THREE.MeshPhongMaterial({ color: cfg.body, shininess: 32 });
+          const trimMat = cfg.glow
+            ? new THREE.MeshBasicMaterial({ color: cfg.trim })
+            : new THREE.MeshPhongMaterial({ color: cfg.trim, shininess: 65 });
+          const bagGrp = new THREE.Group();
+          const mainBag = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.24), bagMat);
+          bagGrp.add(mainBag);
+          const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.08), bagMat);
+          pocket.position.set(0, -0.10, 0.14); bagGrp.add(pocket);
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.065, 0.255), trimMat);
+          stripe.position.set(0, 0.14, 0.0); bagGrp.add(stripe);
+          // Shoulder straps hugging torso
+          [-0.17, 0.17].forEach((sx) => {
+            const strap = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.44, 0.28), trimMat);
+            strap.position.set(sx, 0.04, -0.12); bagGrp.add(strap);
+          });
+          if (cfg.flag && typeof jordanFlagTex !== 'undefined' && jordanFlagTex) {
+            const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.18), new THREE.MeshBasicMaterial({ map: jordanFlagTex }));
+            patch.position.set(0, 0.02, 0.128); bagGrp.add(patch);
+          }
+          bagGrp.position.set(0, 1.32 * hScale, 0.25 * hScale);
+          bagGrp.scale.setScalar(hScale);
+          g.add(bagGrp);
+        }
+
+        // 2. 3D CAPS & HEADWEAR (cap = كاب عمّان الرياضي, short = ربطة رياضية, spiky = تاج/شريط حيوي)
+        const hairId = (save && save.selectedHair) || 'wavy';
+        if (hairId === 'cap' && accId !== 'shemagh') {
+          const capGrp = new THREE.Group();
+          const capMat = new THREE.MeshPhongMaterial({ color: 0x0f1d3a, shininess: 35 });
+          const brimMat = new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 45 });
+          const goldMat = new THREE.MeshPhongMaterial({ color: 0xfacc15, shininess: 90 });
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.245, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), capMat);
+          capGrp.add(dome);
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.032, 16, 1, false, -Math.PI * 0.42, Math.PI * 0.84), brimMat);
+          brim.position.set(0, 0.01, -0.14); brim.rotation.y = Math.PI; capGrp.add(brim);
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), goldMat);
+          btn.position.set(0, 0.245, 0); capGrp.add(btn);
+          const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.03), goldMat);
+          emblem.position.set(0, 0.09, -0.235); capGrp.add(emblem);
+          capGrp.position.set(0, 1.88 * hScale, 0.0);
+          capGrp.scale.setScalar(hScale);
+          g.add(capGrp);
+        } else if (hairId === 'short' && accId !== 'shemagh') {
+          const band = new THREE.Mesh(
+            new THREE.TorusGeometry(0.225, 0.032, 8, 18),
+            new THREE.MeshPhongMaterial({ color: 0x38bdf8, shininess: 40 })
+          );
+          band.rotation.x = Math.PI / 2;
+          band.position.set(0, 1.86 * hScale, 0);
+          band.scale.setScalar(hScale);
+          g.add(band);
+        } else if (hairId === 'spiky' && accId !== 'shemagh') {
+          const band = new THREE.Mesh(
+            new THREE.TorusGeometry(0.228, 0.036, 8, 18),
+            new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 50 })
+          );
+          band.rotation.x = Math.PI / 2;
+          band.position.set(0, 1.87 * hScale, 0);
+          band.scale.setScalar(hScale);
+          g.add(band);
+        }
+
+        // 3. JORDANIAN WEARABLES (shemagh, shades)
         if (accId === 'shemagh') {
-          // Sculpted Red/White Jordanian Shemagh + Black Agal Crown
           const drapeMat = new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 18 });
           const whiteMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc, shininess: 18 });
           const agalMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 40 });
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), drapeMat);
-          cap.position.set(0, 1.88, 0); g.add(cap);
-          const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 0.16, 12, 1, true), whiteMat);
-          trim.position.set(0, 1.78, 0.03); g.add(trim);
-          const agal = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.034, 8, 18), agalMat);
-          agal.rotation.x = Math.PI / 2; agal.position.set(0, 1.94, 0); g.add(agal);
+          const shGrp = new THREE.Group();
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), drapeMat);
+          shGrp.add(cap);
+          const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.28, 0.18, 14, 1, true), whiteMat);
+          trim.position.set(0, -0.10, 0.03); shGrp.add(trim);
+          const agal = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.036, 8, 18), agalMat);
+          agal.rotation.x = Math.PI / 2; agal.position.set(0, 0.08, 0); shGrp.add(agal);
+          shGrp.position.set(0, 1.89 * hScale, 0);
+          shGrp.scale.setScalar(hScale);
+          g.add(shGrp);
         } else if (accId === 'shades') {
           const lensMat = new THREE.MeshPhongMaterial({ color: 0x020617, shininess: 120, specular: 0x38bdf8 });
           const frameMat = new THREE.MeshPhongMaterial({ color: 0xfacc15, shininess: 80 });
-          [-0.085, 0.085].forEach((lx) => {
-            const lens = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.03), lensMat);
-            lens.position.set(lx, 1.76, -0.21); g.add(lens);
+          const shd = new THREE.Group();
+          [-0.088, 0.088].forEach((lx) => {
+            const lens = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.075, 0.032), lensMat);
+            lens.position.set(lx, 0, -0.225); shd.add(lens);
           });
-          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.03), frameMat);
-          bridge.position.set(0, 1.78, -0.21); g.add(bridge);
-        } else if (accId === 'flag_pack') {
-          const bagMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 24 });
-          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.22), bagMat);
-          bag.position.set(0, 1.24, 0.25); g.add(bag);
-          if (typeof jordanFlagTex !== 'undefined' && jordanFlagTex) {
-            const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.19), new THREE.MeshBasicMaterial({ map: jordanFlagTex }));
-            patch.position.set(0, 1.28, 0.365); g.add(patch);
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.026, 0.03), frameMat);
+          bridge.position.set(0, 0.02, -0.225); shd.add(bridge);
+          shd.position.set(0, 1.77 * hScale, 0);
+          shd.scale.setScalar(hScale);
+          g.add(shd);
+        }
+
+        // 4. OUTFIT SHOULDER BADGE / PAULDRONS (visibly reflects purchased Outfit on GLB!)
+        const outId = (save && save.selectedOutfit) || 'default';
+        if (outId !== 'default') {
+          const outObj = OUTFITS.find((o) => o.id === outId);
+          if (outObj && outObj.top) {
+            const padMat = new THREE.MeshPhongMaterial({ color: outObj.top, emissive: outObj.top, emissiveIntensity: 0.22, shininess: 75 });
+            [-0.27, 0.27].forEach((sx) => {
+              const pad = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), padMat);
+              pad.scale.set(1.0, 0.65, 1.15);
+              pad.position.set(sx * hScale, 1.54 * hScale, 0);
+              g.add(pad);
+            });
           }
         }
+
+        // 5. SHOE ACCENT GLOW RINGS (visibly reflects purchased Shoes on GLB!)
+        const shoeId = (save && save.selectedShoe) || 'white_classic';
+        if (shoeId !== 'white_classic') {
+          const shObj = SHOES_LIST.find((s) => s.id === shoeId);
+          if (shObj) {
+            const ringMat = new THREE.MeshBasicMaterial({ color: shObj.accent || 0xfacc15 });
+            [-0.14, 0.14].forEach((ax) => {
+              const ank = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.022, 6, 14), ringMat);
+              ank.rotation.x = Math.PI / 2;
+              ank.position.set(ax * hScale, 0.14 * hScale, 0);
+              g.add(ank);
+            });
+          }
+        }
+
         playerGroup.add(g);
         playerAccGroup = g;
       }
@@ -12668,6 +12907,8 @@
       }
 
       function makeGateSignTexture(title, bgHex, borderHex) {
+        const cacheKey = 'gateTex_' + title + '_' + bgHex;
+        if (BABYLON_SHARED[cacheKey]) return BABYLON_SHARED[cacheKey];
         const c = document.createElement('canvas');
         c.width = 256; c.height = 96;
         const ctx = c.getContext('2d');
@@ -12683,6 +12924,7 @@
         ctx.fillText(title, 128, 48);
         const tex = new THREE.CanvasTexture(c);
         tex.encoding = THREE.sRGBEncoding;
+        BABYLON_SHARED[cacheKey] = tex;
         return tex;
       }
 
@@ -14257,13 +14499,15 @@
         for (let i = obstacles.length - 1; i >= 0; i--) {
           const o = obstacles[i];
           if (o.speedOffset && o.speedOffset > 0) {
-            const safeGap = (o.length ? o.length * 0.5 : 2.2) + 4.0;
+            const myHalf = o.length ? o.length * 0.5 : 2.2;
             for (let j = 0; j < obstacles.length; j++) {
               if (j === i) continue;
               const other = obstacles[j];
               if (other.lane === o.lane || other.type === 'rope') {
+                const otherHalf = other.length ? other.length * 0.5 : 1.5;
+                const safeGap = myHalf + otherHalf + 5.2;
                 const gap = other.z - o.z;
-                if (gap > -1.0 && gap < safeGap) {
+                if (gap > -2.0 && gap < safeGap) {
                   o.speedOffset = 0;
                   break;
                 }
@@ -14313,6 +14557,16 @@
             continue;
           }
 
+          // Proactive Turbo / Dabke Fever / Bus Bonus smash BEFORE obstacles ever clip into the player!
+          if ((state.busBonusTimer > 0 || state.overdriveActive > 0 || state.activePowerups.boost > 0)
+              && Math.abs(state.playerX - LANE_X[o.lane]) < 1.35 && o.z > -5.5 && o.z < 2.0 && state.playerY < (o.height || 3.4)) {
+            spawnBurst(o.mesh.position.x, 1.3, o.z, 0xf59e0b);
+            spawnShockwave(o.mesh.position.x, 0.1, o.z, 0xfacc15, 4.8);
+            if (typeof Sound !== 'undefined' && Sound.smash) Sound.smash();
+            scene.remove(o.mesh);
+            obstacles.splice(i, 1);
+            continue;
+          }
           // VIP BRT Card clears upcoming obstacles into golden coins!
           if (state.activePowerups.vip_card > 0 && o.z > -36 && o.z < 1.5 && o.type !== 'bus') {
             spawnBurst(o.mesh.position.x, 1.0, o.z, 0xfacc15);
@@ -14794,9 +15048,13 @@
           companionMesh.position.x += (targetCx - companionMesh.position.x) * Math.min(1, dt * 8);
           companionMesh.position.y += (targetCy - companionMesh.position.y) * Math.min(1, dt * 8);
           if (companionMesh.userData.type === 'falcon') {
-            const flap = Math.sin(ct * 2.4) * 0.55;
-            companionMesh.userData.wL.rotation.z = flap;
-            companionMesh.userData.wR.rotation.z = -flap;
+            const flap = Math.sin(ct * 2.4) * (companionMesh.userData.isHQ ? 0.16 : 0.55);
+            if (companionMesh.userData.wL) companionMesh.userData.wL.rotation.z = flap;
+            if (companionMesh.userData.wR) companionMesh.userData.wR.rotation.z = -flap;
+            if (companionMesh.userData.isHQ) {
+              companionMesh.rotation.z = Math.max(-0.35, Math.min(0.35, (state.playerX - companionMesh.position.x) * -0.18 + Math.sin(ct * 1.3) * 0.08));
+              companionMesh.rotation.x = Math.cos(ct * 2.4) * 0.05;
+            }
           } else if (companionMesh.userData.ring) {
             companionMesh.userData.ring.rotation.z += dt * 7;
           }
@@ -14905,8 +15163,10 @@
         const headBob = (state.grounded && !state.sliding) ? Math.sin(state.runCycle * 2.0) * 0.036 : 0.0;
         const landDip = -(state.landSquash || 0) * 0.24;
         const camX = state.playerX * 0.72;
-        const camY = (state.sliding ? 2.85 : 3.22) + state.playerY * 0.68 + headBob + landDip;
-        const camZ = state.activePowerups.boost > 0 ? 6.05 : (state.sliding ? 6.10 : 5.55);
+        const busBoostY = state.busBonusTimer > 0 ? 0.72 : 0.0;
+        const busBoostZ = state.busBonusTimer > 0 ? 1.55 : 0.0;
+        const camY = (state.sliding ? 2.85 : 3.22) + busBoostY + state.playerY * 0.68 + headBob + landDip;
+        const camZ = (state.activePowerups.boost > 0 ? 6.05 : (state.sliding ? 6.10 : 5.55)) + busBoostZ;
 
         if (state.introCamTimer > 0) {
           // AAA Cinematic Semicircular Intro Orbit: hero front-side arc -> smoothly locks behind runner
@@ -14954,8 +15214,8 @@
           state.slowMoTimer = Math.max(0, state.slowMoTimer - smoothDt);
           effDt = smoothDt * 0.55;
         }
-        if (state.overdriveActive <= 0 && Sound && Sound.bgmAudio && Sound.bgmAudio.playbackRate !== 1.0) {
-          try { Sound.bgmAudio.playbackRate = 1.0; } catch(e){}
+        if (state.overdriveActive <= 0 && Sound && Sound._bgm && Sound._bgm.playbackRate !== 1.0) {
+          try { Sound._bgm.playbackRate = 1.0; } catch(e){}
         }
         update(effDt);
         renderer.render(scene, camera);
@@ -15200,19 +15460,26 @@
         if (cid === 'none') return;
         const g = new THREE.Group();
         if (cid === 'falcon') {
-          const body = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
-          body.rotation.x = -Math.PI / 2;
-          g.add(body);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
-          head.position.set(0, 0.04, -0.26);
-          g.add(head);
-          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 6), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-          beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.02, -0.36); g.add(beak);
-          const wingGeo = new THREE.BoxGeometry(0.46, 0.035, 0.20);
-          const wingMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
-          const wL = new THREE.Mesh(wingGeo, wingMat); wL.position.set(-0.26, 0.03, 0); g.add(wL);
-          const wR = new THREE.Mesh(wingGeo, wingMat); wR.position.set(0.26, 0.03, 0); g.add(wR);
-          g.userData = { type: 'falcon', wL, wR };
+          if (window.HQ_FALCON_GLB) {
+            const fModel = window.HQ_FALCON_GLB.clone(true);
+            fModel.scale.setScalar(0.56);
+            g.add(fModel);
+            const wL = fModel.getObjectByName('WingInner_L') || null;
+            const wR = fModel.getObjectByName('WingInner_R') || null;
+            g.userData = { type: 'falcon', wL, wR, isHQ: true };
+          } else {
+            const body = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+            body.rotation.x = -Math.PI / 2; g.add(body);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+            head.position.set(0, 0.04, -0.26); g.add(head);
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 6), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+            beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.02, -0.36); g.add(beak);
+            const wingGeo = new THREE.BoxGeometry(0.46, 0.035, 0.20);
+            const wingMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+            const wL = new THREE.Mesh(wingGeo, wingMat); wL.position.set(-0.26, 0.03, 0); g.add(wL);
+            const wR = new THREE.Mesh(wingGeo, wingMat); wR.position.set(0.26, 0.03, 0); g.add(wR);
+            g.userData = { type: 'falcon', wL, wR };
+          }
         } else {
           const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshPhongMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.7 }));
           g.add(core);
@@ -15242,13 +15509,39 @@
 
       function ensureBusBonusWrapper() {
         if (busBonusWrapper) return;
+        // Sleek Open-Top Amman BRT Turbo Cruiser (zero roof blocking the camera!)
         const g = new THREE.Group();
-        const shell = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.15, 5.2), new THREE.MeshPhongMaterial({ color: 0xbe1b27, emissive: 0x450a0a, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 }));
-        shell.position.y = 1.25; g.add(shell);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.38, 5.22), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
-        roof.position.y = 2.42; g.add(roof);
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.95, 4.9), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.72 }));
-        glass.position.y = 1.75; g.add(glass);
+        const redMat = new THREE.MeshPhongMaterial({ color: 0xbe1b27, emissive: 0x450a0a, emissiveIntensity: 0.28, shininess: 75 });
+        const whiteMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc, shininess: 55 });
+        const goldMat = new THREE.MeshPhongMaterial({ color: 0xfacc15, emissive: 0x92400e, emissiveIntensity: 0.4, shininess: 90 });
+        const darkMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 30 });
+        // Low-slung aerodynamic BRT chassis beneath the runner's feet/waist
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.42, 3.85), redMat);
+        deck.position.set(0, 0.38, -0.35); g.add(deck);
+        const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 3.75), whiteMat);
+        sideL.position.set(-1.02, 0.74, -0.35); g.add(sideL);
+        const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 3.75), whiteMat);
+        sideR.position.set(1.02, 0.74, -0.35); g.add(sideR);
+        // Front aerodynamic BRT bumper + golden ramming bullbar
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.62, 0.65), redMat);
+        nose.position.set(0, 0.56, -2.35); g.add(nose);
+        const bullbar = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.24, 0.24), goldMat);
+        bullbar.position.set(0, 0.42, -2.72); g.add(bullbar);
+        // Front low windshield visor (never blocks camera view of player!)
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.42, 0.10), new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, shininess: 100 }));
+        visor.position.set(0, 1.02, -2.05); visor.rotation.x = 0.55; g.add(visor);
+        // Rear taillights + twin turbo glow thrusters
+        [-0.76, 0.76].forEach((tx) => {
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.10), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+          tl.position.set(tx, 0.58, 1.60); g.add(tl);
+          const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 0.32, 10), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+          jet.rotation.x = Math.PI / 2; jet.position.set(tx * 0.62, 0.32, 1.68); g.add(jet);
+        });
+        // 4 compact BRT wheels
+        [[-1.08, -1.35], [1.08, -1.35], [-1.08, 0.85], [1.08, 0.85]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.22, 12), darkMat);
+          w.rotation.z = Math.PI / 2; w.position.set(wx, 0.30, wz); g.add(w);
+        });
         g.visible = false;
         scene.add(g);
         busBonusWrapper = g;
@@ -15591,6 +15884,18 @@
       // =========================================================
       // 12. EVENT BINDINGS
       // =========================================================
+      // Android Lifecycle Safety: auto-pause run & BGM when app goes to background or phone call arrives
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (state.screen === 'playing' && typeof togglePause === 'function') {
+            togglePause();
+          }
+          if (typeof Sound !== 'undefined' && Sound.pauseBgm) Sound.pauseBgm();
+        } else {
+          if (state.screen === 'playing' && typeof Sound !== 'undefined' && Sound.startBgm) Sound.startBgm();
+        }
+      });
+
       function bindEvents() {
         window.addEventListener('resize', () => {
           const c = document.getElementById('game-container');
