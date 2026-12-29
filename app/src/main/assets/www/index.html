@@ -544,6 +544,32 @@
       border: 1px solid rgba(125, 211, 252, 0.55) !important;
     }
 
+    /* Rush Hour 2x Coins Banner */
+    #rush-hour-banner {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      z-index: 55;
+      background: linear-gradient(135deg, #be1b27, #d97706);
+      border: 1.5px solid #fde047;
+      color: #ffffff;
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 900;
+      box-shadow: 0 6px 20px rgba(190, 27, 39, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      direction: rtl;
+      white-space: nowrap;
+    }
+    #rush-hour-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.0);
+    }
+
     /* Arcade Speed-Lines Overlay (pure CSS, zero WebGL cost) */
     #speed-lines {
       position: fixed;
@@ -2107,6 +2133,9 @@
       <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splash-bar-fill"></div></div>
       <div class="splash-sub" id="splash-sub">جاري تجهيز شارع الجامعة...</div>
     </div>
+
+    <!-- RUSH HOUR 2X COINS BANNER -->
+    <div id="rush-hour-banner">🚦 ساعة الذروة! عملات ×2</div>
 
     <!-- ARCADE SPEED LINES OVERLAY -->
     <div id="speed-lines"></div>
@@ -6032,17 +6061,49 @@
           if (s % 2 === 1) {
             this.playTone(5200 + Math.random() * 1200, 2400, 0.025, 'triangle', 0.014);
           }
-          // Subtle Amman Hijaz bass/pluck pulse on 0, 2, 5, 7
+          // 3-Tier Escalating Amman Hijaz Urban Groove (Base -> High Speed Lead -> Overdrive Arpeggio)
           const hijaz = [146.83, 155.56, 185.00, 196.00, 220.00]; // D3, Eb3, F#3, G3, A3
           if (s === 0 || s === 2 || s === 5 || (isOverdrive && s === 7)) {
             const note = hijaz[(this.beatStep >> 1) % hijaz.length] * (isOverdrive ? 1.5 : 1.0);
-            this.playTone(note, note * 0.98, 0.11, 'triangle', isOverdrive ? 0.045 : 0.028);
+            this.playTone(note, note * 0.98, 0.11, 'triangle', isOverdrive ? 0.048 : 0.028);
+          }
+          // Tier 2: High-speed / Rush Hour energetic syncopated synth lead
+          if ((speed >= 25 || isOverdrive) && (s === 1 || s === 3 || s === 6)) {
+            const lead = hijaz[(this.beatStep + 2) % hijaz.length] * 2.0;
+            this.playTone(lead, lead * 1.02, 0.075, 'sine', 0.024);
+          }
+          // Tier 3: Overdrive octave flourish
+          if (isOverdrive && s === 0) {
+            this.playTone(587.33, 739.99, 0.14, 'triangle', 0.036);
           }
         },
 
         haptic(pattern) {
           if (this.muted) return;
-          try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+          try {
+            if (window.AndroidBridge && window.AndroidBridge.vibrate) {
+              const ms = Array.isArray(pattern) ? pattern[0] : (pattern || 15);
+              window.AndroidBridge.vibrate(ms);
+            } else if (navigator.vibrate) {
+              navigator.vibrate(pattern);
+            }
+          } catch (e) {}
+        },
+
+        whistle() {
+          if (this.muted || !this.ctx) return;
+          // Crisp trilled Amman BRT inspector whistle
+          for (let i = 0; i < 4; i++) {
+            setTimeout(() => this.playTone(2780 + (i % 2) * 240, 2940, 0.055, 'sine', 0.075), i * 58);
+          }
+          this.haptic([18, 22, 18]);
+        },
+
+        busWhoosh() {
+          if (this.muted || !this.ctx) return;
+          // Deep Doppler engine pass rumble
+          this.playTone(124, 54, 0.34, 'sawtooth', 0.055);
+          this.playTone(88, 42, 0.38, 'triangle', 0.065);
         },
 
         nearMiss() {
@@ -11573,9 +11634,24 @@
           len = 4.85;
         }
         g.position.set(LANE_X[lane], 0, z);
+        // Smart Traffic AI: ~35% of cars signal with blinking amber indicator before changing lanes!
+        let targetLane = lane;
+        let blinkerMesh = null;
+        if (Math.random() < 0.35 && state.distance > 45) {
+          const candidates = [lane - 1, lane + 1].filter((l) => l >= 0 && l <= 2);
+          if (candidates.length) {
+            targetLane = candidates[Math.floor(Math.random() * candidates.length)];
+            const sideDir = targetLane > lane ? 1 : -1;
+            const bMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, visible: false });
+            blinkerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), bMat);
+            blinkerMesh.position.set(sideDir * 0.96, 0.72, len * 0.48);
+            g.add(blinkerMesh);
+          }
+        }
         scene.add(g);
         obstacles.push({
-          type: 'car', mesh: g, lane, z, length: len, speedOffset: 4.5 + Math.random() * 4.5, wheels: g.userData.wheels || [], nearMissed: false
+          type: 'car', mesh: g, lane, targetLane, laneSwitchProg: 0, blinkerMesh,
+          z, length: len, speedOffset: 4.5 + Math.random() * 4.5, wheels: g.userData.wheels || [], nearMissed: false
         });
       }
 
@@ -12252,7 +12328,9 @@
         state.chaserTargetZ = 1.28;
         state.shakeTime = 0.24;
         state.speed = Math.max(16, state.speed * 0.84);
+        state.stumbleRecoil = 0.45;
         Sound.stumble();
+        Sound.whistle();
         flashEdge('rgba(239, 68, 68, 0.72)');
         showToast(reason || '⚠️ تعثرت! المفتش والكلب خلفك مباشرة!');
       }
@@ -12353,6 +12431,13 @@
         state.airJumpsLeft = 0;
         state.runScoreBoost = 0;
         state.runElapsed = 0;
+        state.recordBrokenThisRun = false;
+        state.rushHourTimer = 0;
+        state.nextRushHourDist = 360;
+        state.biomeIdx = 0;
+        state.rollTimer = 0;
+        state.bankAngle = 0;
+        state.stumbleRecoil = 0;
         updateBoosterBar();
         if (window.chaserGroup) {
           window.chaserGroup.visible = true;
@@ -12529,6 +12614,7 @@
             state.playerVx = 0;
             spawnBurst(state.playerX, state.playerY + 0.8, 0, 0x22d3ee);
           }
+          state.bankAngle = -dir * 0.24;
           Sound.lane();
           if (typeof advanceTutorial === 'function') advanceTutorial('lane');
         }
@@ -12577,6 +12663,7 @@
         }
         state.sliding = true;
         state.slideTimer = 0.62;
+        state.rollTimer = 0.36;
         Sound.slide();
         if (typeof advanceTutorial === 'function') advanceTutorial('slide');
       }
@@ -12782,6 +12869,48 @@
         if (distInt !== state._lastDistInt) {
           state._lastDistInt = distInt;
           elHudDist.textContent = `${distInt} م`;
+
+          // New Personal Best Celebration (once per run!)
+          if (!state.recordBrokenThisRun && save.bestDist >= 50 && distInt > save.bestDist) {
+            state.recordBrokenThisRun = true;
+            Sound.overdrive();
+            spawnBurst(state.playerX, state.playerY + 1.5, 0, 0xfacc15);
+            triggerSkillBonus('🏆 رقم قياسي جديد!', 100);
+          }
+
+          // Multi-District Amman Visual Biomes every 650m (University St -> Al-Abdali -> Downtown/Jabal Amman)
+          const bIdx = Math.floor(distInt / 650) % 3;
+          if (state.biomeIdx !== bIdx) {
+            state.biomeIdx = bIdx;
+            const BIOMES = [
+              { name: '🏛️ منطقة شارع الجامعة الأردنية', hemiSky: 0xdbeafe, hemiGnd: 0xc2ab8e, sun: 0xfff4dc, outer: 0x9aa4b2 },
+              { name: '🏙️ دخلت بوليفارد العبدلي الحديث!', hemiSky: 0xbfdbfe, hemiGnd: 0x64748b, sun: 0xe0f2fe, outer: 0x64748b },
+              { name: '🕌 دخلت وسط البلد وجبل عمّان!', hemiSky: 0xfde68a, hemiGnd: 0x92400e, sun: 0xffb76b, outer: 0xa89278 }
+            ];
+            const B = BIOMES[bIdx];
+            if (hemiLight) { hemiLight.color.setHex(B.hemiSky); hemiLight.groundColor.setHex(B.hemiGnd); }
+            if (sunLight) sunLight.color.setHex(B.sun);
+            if (outerRoadMatRef) outerRoadMatRef.color.setHex(B.outer);
+            if (distInt > 100) showToast(B.name);
+          }
+
+          // Dynamic Rush Hour Event every 360m (14 seconds of 2x Coins!)
+          if (distInt >= (state.nextRushHourDist || 360)) {
+            state.nextRushHourDist = distInt + 360;
+            state.rushHourTimer = 14.0;
+            Sound.whistle();
+            showToast('🚦 ساعة الذروة! عملات مضاعفة ×2 لمدة 14 ثانية!');
+          }
+        }
+        const elRush = document.getElementById('rush-hour-banner');
+        if (state.rushHourTimer > 0) {
+          state.rushHourTimer = Math.max(0, state.rushHourTimer - dt);
+          if (elRush) {
+            elRush.textContent = `🚦 ساعة الذروة! عملات ×2 (${Math.ceil(state.rushHourTimer)}ث)`;
+            elRush.classList.add('show');
+          }
+        } else if (elRush) {
+          elRush.classList.remove('show');
         }
 
         const nextDiff = state.distance < 350 ? 'سهل' : state.distance < 900 ? 'عادي' : state.distance < 1600 ? 'صعب' : 'أسطوري';
@@ -12997,6 +13126,24 @@
               o.wheels[wi].rotation.x += dz * 1.6;
             }
           }
+          // Smart Traffic AI: blink amber turn signal (-64m..-44m), then glide smoothly into target lane (-44m..-28m)
+          if (o.type === 'car' && o.targetLane !== undefined && o.targetLane !== o.lane) {
+            if (o.z > -64 && o.z <= -42) {
+              if (o.blinkerMesh) o.blinkerMesh.material.visible = (Math.floor(performance.now() / 160) % 2 === 0);
+            } else if (o.z > -42) {
+              if (o.blinkerMesh) o.blinkerMesh.material.visible = (Math.floor(performance.now() / 140) % 2 === 0);
+              o.laneSwitchProg = Math.min(1, (o.laneSwitchProg || 0) + dt * 1.15);
+              const fromX = LANE_X[o.lane];
+              const toX = LANE_X[o.targetLane];
+              o.mesh.position.x = fromX + (toX - fromX) * o.laneSwitchProg;
+              o.mesh.rotation.y = (o.targetLane > o.lane ? 0.14 : -0.14) * (1 - o.laneSwitchProg);
+              if (o.laneSwitchProg >= 1) {
+                o.lane = o.targetLane;
+                o.mesh.rotation.y = 0;
+                if (o.blinkerMesh) o.blinkerMesh.material.visible = false;
+              }
+            }
+          }
 
           if (o.z > 24) {
             scene.remove(o.mesh);
@@ -13010,7 +13157,7 @@
             state.runNearMiss += 1;
             state.fovPunch = Math.max(state.fovPunch, 4.2);
             addOverdrive(18);
-            if (o.type === 'bus') Sound.busHorn(); else Sound.nearMiss();
+            if (o.type === 'bus') { Sound.busHorn(); Sound.busWhoosh(); } else Sound.nearMiss();
             flashEdge('rgba(250, 204, 21, 0.55)');
             triggerSkillBonus(o.type === 'bus' ? '🚌 تفادي الباص السريع!' : '⚡ تفادٍ قريب!', o.type === 'bus' ? 45 : 35);
           }
@@ -13198,7 +13345,7 @@
           const dy = Math.abs(state.playerY + 1.0 - c.mesh.position.y);
           const dz = Math.abs(c.z);
           if (dx < 1.1 && dy < 1.3 && dz < 1.15) {
-            state.runCoins += coinVal;
+            state.runCoins += (state.rushHourTimer > 0 ? coinVal * 2 : coinVal);
             elHudCoins.textContent = String(state.runCoins);
             addOverdrive(3.8);
             Sound.coin();
@@ -13433,13 +13580,20 @@
           const springXZ = 1.0 - (state.jumpStretch || 0) * 0.25 + (state.landSquash || 0) * 0.42;
           const targetScaleY = state.sliding ? 0.48 : springY;
           const targetScaleXZ = state.sliding ? 1.16 : springXZ;
+          if (state.rollTimer > 0) state.rollTimer = Math.max(0, state.rollTimer - dt);
+          if (state.bankAngle) state.bankAngle *= Math.exp(-10 * dt);
+          if (state.stumbleRecoil > 0) state.stumbleRecoil = Math.max(0, state.stumbleRecoil - dt);
           const airPitch = state.grounded ? 0.0 : Math.max(-0.22, Math.min(0.18, -state.velY * 0.012));
-          const targetRotX = state.sliding ? 0.52 : airPitch;
-          const targetPosY = state.sliding ? 0.02 : (customGlb.mixer ? 0.0 : (state.grounded ? Math.abs(Math.cos(state.runCycle)) * 0.08 : 0.0));
+          const rollFrac = state.rollTimer > 0 ? (1 - state.rollTimer / 0.36) : 0;
+          const targetRotX = state.rollTimer > 0 ? (rollFrac * Math.PI * 2) : (state.sliding ? 0.52 : airPitch);
+          const targetPosY = state.rollTimer > 0 ? (Math.sin(rollFrac * Math.PI) * 0.32) : (state.sliding ? 0.02 : (customGlb.mixer ? 0.0 : (state.grounded ? Math.abs(Math.cos(state.runCycle)) * 0.08 : 0.0)));
           customGlb.group.scale.x += (targetScaleXZ - customGlb.group.scale.x) * slideLerp;
           customGlb.group.scale.y += (targetScaleY - customGlb.group.scale.y) * slideLerp;
           customGlb.group.scale.z += (targetScaleXZ - customGlb.group.scale.z) * slideLerp;
-          customGlb.group.rotation.x += (targetRotX - customGlb.group.rotation.x) * slideLerp;
+          if (state.rollTimer > 0) customGlb.group.rotation.x = targetRotX;
+          else customGlb.group.rotation.x += (targetRotX - customGlb.group.rotation.x) * slideLerp;
+          const wobbleZ = state.stumbleRecoil > 0 ? Math.sin(performance.now() * 0.04) * 0.22 : (state.bankAngle || 0);
+          customGlb.group.rotation.z += (wobbleZ - customGlb.group.rotation.z) * slideLerp;
           customGlb.group.position.y += (targetPosY - customGlb.group.position.y) * slideLerp;
           if (customGlb.mixer) {
             const animKey = state.sliding ? 'slide' : (!state.grounded ? 'jump' : 'run');
@@ -13742,6 +13896,8 @@
           const file = new File([blob], 'amman-brt-score.png', { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             navigator.share({ title: 'Amman BRT Runner', text: `قطعت ${dist} متر في شوارع عمّان!`, files: [file] }).catch(() => {});
+          } else if (window.AndroidBridge && window.AndroidBridge.shareScoreText) {
+            window.AndroidBridge.shareScoreText(`🚌 قطعت ${dist} متر وجمعت ${coins} عملة في لعبة AMMAN BRT RUNNER 3D بشخصية ${hero.name}! هل تستطيع تحطيم رقمي؟ 🔥`);
           } else {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -13945,8 +14101,28 @@
             <div><div class="item-name">منطقة جولة عمّان (6 مناطق)</div><div class="item-desc">${ZONES[save.exploreZoneIdx % ZONES.length].name}</div></div>
             <button class="small-btn alt" data-action="next-zone" type="button">المنطقة التالية</button>
           </div>
+          <div class="row-card">
+            <div><div class="item-name">🔒 سياسة الخصوصية وحفظ البيانات</div><div class="item-desc">حفظ التقدم محلياً بالكامل • جاهز لمتجر Google Play</div></div>
+            <button class="small-btn alt" id="btn-privacy-policy" type="button">عرض</button>
+          </div>
         </div>`;
         openModal('⚙️ الإعدادات والأداء', html);
+        const ppBtn = document.getElementById('btn-privacy-policy');
+        if (ppBtn) {
+          ppBtn.addEventListener('click', () => {
+            openModal('🔒 سياسة الخصوصية', `
+              <div style="font-size:13px;line-height:1.75;color:#e2e8f0;direction:rtl;">
+                <p><strong>AMMAN BRT RUNNER</strong> تحترم خصوصيتك بالكامل:</p>
+                <ul style="padding-right:18px;margin:8px 0;">
+                  <li>يتم حفظ تقدمك والعملات والشخصيات المفتوحة محلياً على جهازك فقط.</li>
+                  <li>لا يقوم التطبيق بجمع أو بيع أي بيانات شخصية أو موقع جغرافي دقيق.</li>
+                  <li>عند تفعيل خدمات Google Play Games أو إعلانات المكافأة اختيارياً، تخضع لمعايير خصوصية Google Play.</li>
+                </ul>
+                <button class="small-btn gold" style="width:100%;margin-top:8px;" onclick="document.getElementById('modal-close-btn').click()" type="button">فهمت ✓</button>
+              </div>
+            `);
+          });
+        }
       }
 
       // =========================================================

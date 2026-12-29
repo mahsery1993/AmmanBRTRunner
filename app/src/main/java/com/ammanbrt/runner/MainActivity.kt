@@ -1,10 +1,17 @@
 package com.ammanbrt.runner
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -25,6 +32,59 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var lastBackPressMs: Long = 0L
 
+    inner class AndroidGameBridge(private val ctx: Context) {
+        @JavascriptInterface
+        fun vibrate(ms: Int) {
+            try {
+                val dur = ms.coerceIn(5, 120).toLong()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val vm = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                    vm?.defaultVibrator?.vibrate(
+                        VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE)
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    val vib = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        vib?.vibrate(VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vib?.vibrate(dur)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun shareScoreText(text: String) {
+            runOnUiThread {
+                try {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Amman BRT Runner 3D")
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(sendIntent, "مشاركة النتيجة"))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun submitLeaderboardScore(score: Long) {
+            // Plug-and-play hook for Google Play Games Services LeaderboardsClient
+        }
+
+        @JavascriptInterface
+        fun showRewardedAd(callbackName: String) {
+            // Plug-and-play hook for AdMob RewardedAd (see GOOGLE_PLAY_SETUP.md)
+            runOnUiThread {
+                if (callbackName.matches(Regex("^[a-zA-Z0-9_]+$"))) {
+                    webView.evaluateJavascript("window.$callbackName && window.$callbackName(true);", null)
+                }
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -34,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         hideSystemBars()
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#0b1220"))
+            setBackgroundColor(Color.parseColor("#0B1224"))
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
@@ -61,6 +121,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
         }
 
+        webView.addJavascriptInterface(AndroidGameBridge(this), "AndroidBridge")
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
