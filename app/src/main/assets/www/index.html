@@ -1850,6 +1850,38 @@
       padding: 4px 10px !important;
       font-size: 10.5px !important;
     }
+
+    /* === AUTHENTIC SUBWAY SURFERS CLEAN VIEWPORT === */
+    #touch-controls, #touch-controls.active {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    #gps-hud, #gps-hud.show {
+      display: none !important;
+    }
+    #overdrive-hud {
+      bottom: 10px !important;
+      transform: translateX(-50%) scale(0.84) !important;
+      opacity: 0.88 !important;
+    }
+    #subway-countdown {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      font-size: 86px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 6px 24px rgba(0,0,0,0.75), 0 0 18px rgba(250,204,21,0.55);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 999;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    #subway-countdown.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.0);
+    }
   </style>
   <style id="hud-clean-mobile-fix">
     /* Row 1: Single crisp horizontal top HUD bar — Pause button NEVER wraps behind GPS bar */
@@ -1929,9 +1961,9 @@
           <span class="lbl">المستوى</span>
           <span id="hud-level">1</span>
         </div>
-        <div class="hud-pill" id="hud-dist-pill">
-          <span class="lbl">المسافة</span>
-          <span id="hud-dist">0 م</span>
+        <div class="hud-pill" id="hud-dist-pill" style="font-variant-numeric:tabular-nums;">
+          <span id="hud-score" style="color:#fde047;font-weight:900;letter-spacing:0.5px;">0000000</span>
+          <span id="hud-dist" style="font-size:10px;opacity:0.78;">0 م</span>
         </div>
         <div class="hud-pill" id="combo-pill">
           <span id="hud-combo">x1</span>
@@ -6515,11 +6547,31 @@
       let roadNormalTex = null, sidewalkNormalTex = null, limestoneNormalTex = null;
       const WORLD_CURVE_UNIFORMS = {
         uCurveX: { value: 0.0 },
-        uCurveY: { value: 0.0 }
+        uCurveY: { value: -0.00026 }
       };
       function applyWorldCurveShader(mat) {
-        // Disabled: Amman BRT University Street corridor stays 100% straight and flat
-        return;
+        if (!mat || mat._ammanCurvePatched) return;
+        mat._ammanCurvePatched = true;
+        const prevCompile = mat.onBeforeCompile;
+        mat.onBeforeCompile = (shader) => {
+          if (prevCompile) prevCompile(shader);
+          shader.uniforms.uCurveX = WORLD_CURVE_UNIFORMS.uCurveX;
+          shader.uniforms.uCurveY = WORLD_CURVE_UNIFORMS.uCurveY;
+          shader.vertexShader = 'uniform float uCurveX;' + String.fromCharCode(10) + 'uniform float uCurveY;' + String.fromCharCode(10) + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <project_vertex>',
+            `vec4 mvPosition = vec4( transformed, 1.0 );
+            #ifdef USE_INSTANCING
+              mvPosition = instanceMatrix * mvPosition;
+            #endif
+            vec4 worldPosCurve = modelMatrix * mvPosition;
+            float distCurve = max(0.0, -worldPosCurve.z - 6.0);
+            worldPosCurve.y += distCurve * distCurve * uCurveY;
+            worldPosCurve.x += distCurve * distCurve * uCurveX;
+            mvPosition = viewMatrix * worldPosCurve;
+            gl_Position = projectionMatrix * mvPosition;`
+          );
+        };
       }
       const ROAD_SHADER_UNIFORMS = {
         uWetness: { value: 0.14 },
@@ -8051,7 +8103,7 @@
       function updateAmmanGpsMap(force) {
         if (!elGpsHud || !elGpsCtx) return;
         const playing = (state.screen === 'playing' || state.screen === 'paused');
-        elGpsHud.classList.toggle('show', playing);
+        elGpsHud.classList.remove('show'); return;
         if (!playing) return;
         const now = performance.now();
         if (!force && now - lastGpsDraw < 380) return;
@@ -8324,6 +8376,14 @@
 
       function initThree() {
         const canvas = document.getElementById('game-canvas');
+        // Subway Surfers Live Tap-to-Run: tapping the 3D street canvas from menu launches instantly!
+        if (canvas) {
+          canvas.addEventListener('click', () => {
+            if (state.screen === 'menu' && !state.charPreviewMode && typeof startGame === 'function') {
+              startGame();
+            }
+          });
+        }
         const container = document.getElementById('game-container');
 
         scene = new THREE.Scene();
@@ -11984,14 +12044,27 @@
                 map: wtex, transparent: true, opacity: 0.78, depthWrite: false
               });
             }
-            const warnStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.2), BABYLON_SHARED.warnChevronMat);
+            const warnStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 11.5), BABYLON_SHARED.warnChevronMat);
             warnStrip.rotation.x = -Math.PI / 2;
-            warnStrip.position.set(0, 0.04, length / 2 + 4.4);
+            warnStrip.position.set(0, 0.045, length / 2 + 7.2);
             g.add(warnStrip);
+            // Twin blinking Subway-style oncoming headlights on front of BRT bus
+            const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            const hlL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), hlMat);
+            hlL.position.set(-0.82, 1.05, length / 2 + 0.08);
+            const hlR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), hlMat);
+            hlR.position.set(0.82, 1.05, length / 2 + 0.08);
+            g.add(hlL, hlR);
+            g.userData.headlights = [hlL, hlR];
+            g.userData.warnStrip = warnStrip;
           }
           obstacles.push({
             type: 'bus', mesh: g, lane, z, length, roofY: BUS_ROOF_Y,
-            hasRamp: !!hasRamp, speedOffset: moving ? (6.5 + Math.random() * 3.5) : 0, wheels: [], nearMissed: false
+            hasRamp: !!hasRamp,
+            isOncoming: !!moving,
+            oncomingTriggered: false,
+            speedOffset: 0,
+            wheels: [], nearMissed: false
           });
           return;
         }
@@ -12701,39 +12774,45 @@
         return tex;
       }
 
-      function spawnCoin(lane, y, z) {
+      const MAX_INSTANCED_COINS = 240;
+      const _coinDummy = new THREE.Object3D();
+      function ensureCoinInstancedMesh() {
+        if (BABYLON_SHARED.coinInstanced) return BABYLON_SHARED.coinInstanced;
         if (!BABYLON_SHARED.coinGeo) {
-          const geo = new THREE.CylinderGeometry(0.25, 0.25, 0.08, 14);
-          geo.rotateX(Math.PI / 2); // Stand upright facing +Z/-Z so Crown faces the camera while spinning on Y!
+          const geo = new THREE.CylinderGeometry(0.27, 0.27, 0.085, 14);
+          geo.rotateX(Math.PI / 2);
           BABYLON_SHARED.coinGeo = geo;
-          const crownTex = makeCrownCoinTexture();
-          const rimMat = new THREE.MeshStandardMaterial({
-            color: 0xf59e0b,
-            emissive: 0xd97706,
-            emissiveIntensity: 0.32,
-            metalness: 0.82,
-            roughness: 0.22
-          });
-          const faceMat = new THREE.MeshStandardMaterial({
-            map: crownTex,
-            color: 0xffffff,
-            emissive: 0xd97706,
-            emissiveIntensity: 0.28,
-            metalness: 0.65,
-            roughness: 0.20
-          });
-          BABYLON_SHARED.coinMats = [rimMat, faceMat, faceMat];
         }
-        const mesh = new THREE.Mesh(BABYLON_SHARED.coinGeo, BABYLON_SHARED.coinMats);
-        mesh.position.set(LANE_X[lane], y, z);
-        scene.add(mesh);
-        coins.push({ mesh, lane, y, z, collected: false });
+        const crownTex = makeCrownCoinTexture();
+        const coinMat = new THREE.MeshStandardMaterial({
+          map: crownTex,
+          color: 0xfef08a,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.35,
+          metalness: 0.72,
+          roughness: 0.22
+        });
+        applyWorldCurveShader(coinMat);
+        const im = new THREE.InstancedMesh(BABYLON_SHARED.coinGeo, coinMat, MAX_INSTANCED_COINS);
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        im.frustumCulled = false;
+        im.count = 0;
+        scene.add(im);
+        BABYLON_SHARED.coinInstanced = im;
+        return im;
+      }
+
+      function spawnCoin(lane, y, z) {
+        if (coins.length >= MAX_INSTANCED_COINS) return;
+        ensureCoinInstancedMesh();
+        coins.push({ x: LANE_X[lane], y, z, lane, rotY: z * 0.25, collected: false });
       }
 
       function spawnCoinLine(lane, startZ, count, yBase, arc) {
+        const denom = Math.max(1, count - 1);
         for (let i = 0; i < count; i++) {
-          const z = startZ - i * 2.2;
-          const y = arc ? yBase + Math.sin((i / (count - 1)) * Math.PI) * 1.9 : yBase;
+          const z = startZ - i * 2.15;
+          const y = arc ? yBase + Math.sin((i / denom) * Math.PI) * 2.18 : yBase;
           spawnCoin(lane, y, z);
         }
       }
@@ -13127,9 +13206,57 @@
         return g;
       }
 
+      const AMMAN_WORD_LETTERS = ['ع', 'م', 'ا', 'ن'];
+      function makeSubwayTileMesh(text, bgHex, borderHex) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = borderHex;
+        ctx.lineWidth = 12;
+        ctx.strokeRect(8, 8, 112, 112);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 74px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 64, 68);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, emissive: new THREE.Color(bgHex), emissiveIntensity: 0.35, roughness: 0.25 });
+        return new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.76), mat);
+      }
+
       function spawnPowerup(lane, y, z) {
-        // 22% chance to spawn an iconic Golden Jordanian Dallah for the Amman Season Pass!
-        if (gameRand() < 0.22) {
+        const specialRoll = gameRand();
+        // 16% chance: Amman Word Hunt Letter (ع - م - ا - ن)
+        if (specialRoll < 0.16) {
+          const collected = save.wordHuntLetters || [];
+          const nextIdx = collected.length % AMMAN_WORD_LETTERS.length;
+          const letter = AMMAN_WORD_LETTERS[nextIdx];
+          const lMesh = makeSubwayTileMesh(letter, '#047857', '#fde047');
+          lMesh.position.set(LANE_X[lane], y + 0.2, z);
+          scene.add(lMesh);
+          powerupItems.push({
+            id: 'word_letter', letter,
+            meta: { id: 'word_letter', name: `حرف ${letter}`, icon: '🔤', color: '#10b981' },
+            mesh: lMesh, lane, y: y + 0.2, z, collected: false, isWordLetter: true
+          });
+          return;
+        }
+        // 12% chance: Subway Mystery Box (صندوق الغموض)
+        if (specialRoll < 0.28) {
+          const mMesh = makeSubwayTileMesh('?', '#7c3aed', '#facc15');
+          mMesh.position.set(LANE_X[lane], y + 0.2, z);
+          scene.add(mMesh);
+          powerupItems.push({
+            id: 'mystery_box',
+            meta: { id: 'mystery_box', name: 'صندوق الغموض', icon: '🎁', color: '#a855f7' },
+            mesh: mMesh, lane, y: y + 0.2, z, collected: false, isMysteryBox: true
+          });
+          return;
+        }
+        // 18% chance: Golden Jordanian Dallah for the Amman Season Pass
+        if (specialRoll < 0.46) {
           const dMesh = createDallahMesh();
           dMesh.position.set(LANE_X[lane], y + 0.15, z);
           scene.add(dMesh);
@@ -13372,7 +13499,7 @@
           endRun('🚔 قبض عليك مفتش الباص السريع!', 'تعثّرت مرتين متتاليتين فاقترب المفتش والكلب وأمسكا بك!');
           return;
         }
-        state.stumbleTimer = 7.5;
+        state.stumbleTimer = 4.5;
         state.chaserTargetZ = 1.28;
         state.shakeTime = 0.24;
         state.speed = Math.max(12, state.speed * 0.84);
@@ -13394,6 +13521,12 @@
           state.jetpackCoinTimer = 0;
           Sound.jetpack();
           spawnShockwave(state.playerX, state.playerY, 0, 0xf97316, 5.5);
+          // Seed 3-lane Subway Sky Coin River immediately overhead!
+          for (let ji = 0; ji < 36; ji++) {
+            const jLane = Math.floor(ji / 12) % 3;
+            spawnCoin(jLane, 8.2, -16 - ji * 2.4);
+          }
+          showToast('🚀 طيران نفاث فوق عمّان! اجمع نهر القروش السماوي!');
         } else if (id === 'hoverboard') {
           Sound.hoverboard();
           spawnShockwave(state.playerX, state.groundY, 0, 0xec4899, 4.6);
@@ -13430,8 +13563,11 @@
         if (typeof clearSpecialFunObjects === 'function') clearSpecialFunObjects();
         obstacles.forEach((o) => scene.remove(o.mesh));
         obstacles = [];
-        coins.forEach((c) => scene.remove(c.mesh));
         coins = [];
+        if (BABYLON_SHARED.coinInstanced) {
+          BABYLON_SHARED.coinInstanced.count = 0;
+          BABYLON_SHARED.coinInstanced.instanceMatrix.needsUpdate = true;
+        }
         powerupItems.forEach((p) => scene.remove(p.mesh));
         powerupItems = [];
         particles.forEach((p) => scene.remove(p.mesh));
@@ -13630,16 +13766,40 @@
         refreshHudMeta();
       }
 
+      let _resumeCountdownTimer = null;
       function togglePause() {
         if (state.screen === 'playing') {
           state.screen = 'paused';
           elPauseOverlay.classList.remove('hidden');
           elPauseBtn.textContent = '▶';
         } else if (state.screen === 'paused') {
-          state.screen = 'playing';
           elPauseOverlay.classList.add('hidden');
           elPauseBtn.textContent = '⏸';
-          lastTime = performance.now();
+          let cd = document.getElementById('subway-countdown');
+          if (!cd) {
+            cd = document.createElement('div');
+            cd.id = 'subway-countdown';
+            document.body.appendChild(cd);
+          }
+          if (_resumeCountdownTimer) clearInterval(_resumeCountdownTimer);
+          let n = 3;
+          cd.textContent = String(n);
+          cd.classList.add('show');
+          if (typeof Sound !== 'undefined' && Sound.playTone) Sound.playTone(660, 660, 0.08, 'sine', 0.12);
+          _resumeCountdownTimer = setInterval(() => {
+            n -= 1;
+            if (n > 0) {
+              cd.textContent = String(n);
+              if (typeof Sound !== 'undefined' && Sound.playTone) Sound.playTone(660 + (3 - n) * 140, 660 + (3 - n) * 140, 0.08, 'sine', 0.12);
+            } else {
+              clearInterval(_resumeCountdownTimer);
+              _resumeCountdownTimer = null;
+              cd.classList.remove('show');
+              state.screen = 'playing';
+              lastTime = performance.now();
+              if (typeof Sound !== 'undefined' && Sound.playTone) Sound.playTone(1046, 1318, 0.12, 'triangle', 0.14);
+            }
+          }, 550);
         }
       }
 
@@ -13761,7 +13921,7 @@
       function executeJump() {
         const chJ = getActiveChar();
         const bdJ = getActiveBoard();
-        let jMult = state.activePowerups.boots > 0 ? 1.44 : 1.0;
+        let jMult = state.activePowerups.boots > 0 ? 1.62 : 1.0;
         if (chJ.trait === 'jump') jMult *= 1.10;
         if (state.activePowerups.hoverboard > 0 && bdJ.power === 'superSpeed') jMult *= 1.18;
         state.velY = JUMP_VEL * jMult;
@@ -13969,9 +14129,10 @@
             state.chaserRunCycle += dt * (state.speed * 0.72);
             const cs = Math.sin(state.chaserRunCycle);
             const cud = window.chaserGroup.userData;
-            window.chaserGroup.position.x += (state.playerX - window.chaserGroup.position.x) * Math.min(1, dt * 7.5);
+            window.chaserGroup.position.x += (state.playerX - window.chaserGroup.position.x) * Math.min(1, dt * 8.0);
             window.chaserGroup.position.z = state.chaserZ;
-            window.chaserGroup.position.y = window.policeChaserLoaded ? 0 : Math.abs(Math.cos(state.chaserRunCycle)) * 0.07;
+            const targetChaserY = Math.min(3.4, Math.max(0, state.playerY * 0.85));
+            window.chaserGroup.position.y += (targetChaserY - window.chaserGroup.position.y) * Math.min(1, dt * 7.5);
             if (window.policeChaserMixer) {
               window.policeChaserMixer.update(dt * Math.max(0.68, state.speed / 19.0));
             }
@@ -14005,7 +14166,7 @@
         if (state.bumpCooldown > 0) state.bumpCooldown = Math.max(0, state.bumpCooldown - dt);
         // Road stays 100% straight (no horizon bending)
         WORLD_CURVE_UNIFORMS.uCurveX.value = 0.0;
-        WORLD_CURVE_UNIFORMS.uCurveY.value = 0.0;
+        WORLD_CURVE_UNIFORMS.uCurveY.value = -0.00026;
         const baseSpeed = state.gameMode === 'daily' ? 18 : 15;
         const boardSpeedBonus = (isHoverboard && getActiveBoard().power === 'superSpeed') ? 1.22 : 1.0;
         const speedMult = (isOverdrive ? 1.45 : (state.activePowerups.boost > 0 ? 1.55 : 1.0)) * boardSpeedBonus;
@@ -14018,6 +14179,13 @@
         if (distInt !== state._lastDistInt) {
           state._lastDistInt = distInt;
           elHudDist.textContent = `${distInt} م`;
+          const elSc = document.getElementById('hud-score');
+          if (elSc) {
+            const totalMult = Math.min(35, (save.permMult || 1) + (state.combo || 1) - 1);
+            const liveSc = Math.floor(state.distance * totalMult * 2 + state.score);
+            elSc.textContent = String(liveSc).padStart(7, '0');
+            if (elHudCombo) elHudCombo.textContent = `x${totalMult}`;
+          }
 
           // New Personal Best Celebration + Arabic Voice Callout!
           if (!state.recordBrokenThisRun && save.bestDist >= 50 && distInt > save.bestDist) {
@@ -14559,6 +14727,22 @@
               }
             }
           }
+          // Subway Surfers 70m Oncoming Express Bus Trigger (honks + charges at 0.55x speed!)
+          if (o.isOncoming) {
+            if (!o.oncomingTriggered && o.z > -70) {
+              o.oncomingTriggered = true;
+              o.speedOffset = Math.max(7.5, state.speed * 0.55);
+              if (typeof Sound !== 'undefined' && Sound.busHorn) Sound.busHorn();
+            }
+            if (o.mesh && o.mesh.userData && o.mesh.userData.headlights) {
+              const blink = Math.sin(performance.now() * 0.022) > 0;
+              o.mesh.userData.headlights[0].visible = blink;
+              o.mesh.userData.headlights[1].visible = blink;
+              if (o.mesh.userData.warnStrip) {
+                o.mesh.userData.warnStrip.material.opacity = blink ? 0.85 : 0.42;
+              }
+            }
+          }
           const dz = (state.speed + (o.speedOffset || 0)) * dt;
           o.z += dz;
           o.mesh.position.z = o.z;
@@ -14638,40 +14822,63 @@
             if (Math.abs(o.z) < 0.56 && state.activePowerups.jetpack <= 0 && state.activePowerups.vip_card <= 0) {
               if (!state.sliding && state.playerY < 1.25) hitIdx = i;
             }
-          } else if (laneDx < 0.98 && state.activePowerups.jetpack <= 0) {
+          } else if (laneDx < 0.86 && state.activePowerups.jetpack <= 0) {
+            const isSideClip = (Math.abs(state.playerX - state.targetX) > 0.34 || laneDx > 0.54) && state.prevLane !== undefined && state.prevLane !== o.lane;
             if (o.type === 'manhole') {
-              if (!o.stumbled && Math.abs(o.z) < 0.85 && state.playerY < 0.42) {
+              if (!o.stumbled && Math.abs(o.z) < 0.82 && state.playerY < 0.42) {
                 o.stumbled = true;
-                triggerStumble('🕳️ تعثرت في منهل صيانة! المفتش والكلب يقتربان!');
+                triggerStumble('🕳️ تعثرت في منهل صيانة! المفتش يقترب!');
               }
             } else if (o.type === 'bus') {
               const halfLen = o.length / 2;
               const frontZ = o.z + halfLen;
               const backZ = o.z - halfLen;
 
-              if (o.hasRamp && frontZ <= 0.2 && frontZ + 4.8 >= 0) {
+              if (o.hasRamp && frontZ <= 0.25 && frontZ + 4.8 >= 0) {
                 const prog = 1 - Math.max(0, Math.min(1, (0 - frontZ) / 4.8));
                 const rampH = prog * o.roofY;
                 if (rampH > supportY) supportY = rampH;
               }
-              if (0 <= frontZ + 0.35 && 0 >= backZ - 0.35) {
-                if (state.playerY >= o.roofY - 0.85) {
+              if (0 <= frontZ + 0.30 && 0 >= backZ - 0.30) {
+                if (state.playerY >= o.roofY - 0.90) {
                   if (o.roofY > supportY) supportY = o.roofY;
+                } else if (isSideClip && !o.sideStumbled) {
+                  // Subway Surfers Side-Stumble Bounce-Back!
+                  o.sideStumbled = true;
+                  state.lane = state.prevLane;
+                  state.targetX = LANE_X[state.lane];
+                  state.playerVx = (state.targetX - state.playerX) * 14;
+                  triggerStumble('💥 احتكاك جانبي بالباص! ارتددت لمسارك!');
                 } else {
                   hitIdx = i;
                 }
               }
             } else if (o.type === 'car') {
-              if (Math.abs(o.z) < 2.0 && state.playerY < 1.35) hitIdx = i;
-            } else if (o.type === 'low') {
-              if (Math.abs(o.z) < 0.72) {
-                const relY = state.playerY - o.baseY;
-                if (relY >= -0.2 && relY < 0.9) hitIdx = i;
+              if (Math.abs(o.z) < 1.85 && state.playerY < 1.32) {
+                if (isSideClip && !o.sideStumbled) {
+                  o.sideStumbled = true;
+                  state.lane = state.prevLane;
+                  state.targetX = LANE_X[state.lane];
+                  state.playerVx = (state.targetX - state.playerX) * 14;
+                  triggerStumble('💥 احتكاك جانبي بالسيارة! ارتددت لمسارك!');
+                } else {
+                  hitIdx = i;
+                }
               }
-            } else if (o.type === 'high') {
+            } else if (o.type === 'low') {
               if (Math.abs(o.z) < 0.68) {
                 const relY = state.playerY - o.baseY;
-                if (relY >= -0.2 && relY < 2.1 && !state.sliding) hitIdx = i;
+                // Forgiving Subway landing on top of a low barrier!
+                if (state.velY <= 0 && relY >= 0.68 && relY <= 1.25) {
+                  if (o.baseY + 0.95 > supportY) supportY = o.baseY + 0.95;
+                } else if (relY >= -0.2 && relY < 0.72) {
+                  hitIdx = i;
+                }
+              }
+            } else if (o.type === 'high') {
+              if (Math.abs(o.z) < 0.64) {
+                const relY = state.playerY - o.baseY;
+                if (relY >= -0.2 && relY < 2.05 && !state.sliding) hitIdx = i;
               }
             }
           }
@@ -14796,37 +15003,47 @@
         const magnetOn = state.activePowerups.magnet > 0 || (save.selectedCompanion || 'falcon') === 'falcon';
         const coinVal = state.activePowerups.double > 0 ? 2 : 1;
 
+        const coinIM = ensureCoinInstancedMesh();
         for (let i = coins.length - 1; i >= 0; i--) {
           const c = coins[i];
           c.z += moveDist;
-          c.mesh.position.z = c.z;
-          c.mesh.rotation.y += dt * 4.5;
+          c.rotY += dt * 4.8;
 
-          const magRange = getActiveChar().trait === 'magnet' ? -24 : -16;
-          if (magnetOn && c.z > magRange && c.z < 3) {
-            c.mesh.position.x += (state.playerX - c.mesh.position.x) * Math.min(1, dt * 12);
-            c.mesh.position.y += (state.playerY + 1.0 - c.mesh.position.y) * Math.min(1, dt * 12);
+          const magRange = getActiveChar().trait === 'magnet' ? -26 : -18;
+          if (magnetOn && c.z > magRange && c.z < 3.5) {
+            const magPull = Math.min(1, dt * 14);
+            c.x += (state.playerX - c.x) * magPull;
+            c.y += (state.playerY + 1.05 - c.y) * magPull;
           }
 
-          if (c.z > 14) {
-            scene.remove(c.mesh);
+          if (c.z > 12) {
             coins.splice(i, 1);
             continue;
           }
 
-          const dx = Math.abs(state.playerX - c.mesh.position.x);
-          const dy = Math.abs(state.playerY + 1.0 - c.mesh.position.y);
+          const dx = Math.abs(state.playerX - c.x);
+          const dy = Math.abs(state.playerY + 1.0 - c.y);
           const dz = Math.abs(c.z);
-          if (dx < 1.1 && dy < 1.3 && dz < 1.15) {
+          if (dx < 1.12 && dy < 1.32 && dz < 1.18) {
             state.runCoins += (state.rushHourTimer > 0 ? coinVal * 2 : coinVal);
+            addOverdrive(3.6);
             elHudCoins.textContent = String(state.runCoins);
-            addOverdrive(3.8);
+            spawnBurst(c.x, c.y, c.z, 0xfacc15);
             Sound.coin();
-            spawnBurst(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z, 0xfacc15);
-            scene.remove(c.mesh);
             coins.splice(i, 1);
           }
         }
+        const activeCoinCount = Math.min(coins.length, MAX_INSTANCED_COINS);
+        for (let i = 0; i < activeCoinCount; i++) {
+          const c = coins[i];
+          _coinDummy.position.set(c.x, c.y, c.z);
+          _coinDummy.rotation.set(0, c.rotY, 0);
+          _coinDummy.scale.setScalar(1);
+          _coinDummy.updateMatrix();
+          coinIM.setMatrixAt(i, _coinDummy.matrix);
+        }
+        coinIM.count = activeCoinCount;
+        coinIM.instanceMatrix.needsUpdate = true;
 
         // Power-up pickups
         for (let i = powerupItems.length - 1; i >= 0; i--) {
@@ -14846,7 +15063,35 @@
           const dx = Math.abs(state.playerX - LANE_X[p.lane]);
           const dy = Math.abs(state.playerY + 1.0 - p.y);
           if (dx < 1.28 && dy < 1.45 && Math.abs(p.z) < 1.3) {
-            if (p.isDallah) {
+            if (p.isWordLetter) {
+              if (!Array.isArray(save.wordHuntLetters)) save.wordHuntLetters = [];
+              if (!save.wordHuntLetters.includes(p.letter)) save.wordHuntLetters.push(p.letter);
+              Sound.station();
+              flashEdge('rgba(16, 185, 129, 0.65)');
+              if (save.wordHuntLetters.length >= AMMAN_WORD_LETTERS.length) {
+                save.wordHuntLetters = [];
+                save.coins = (save.coins || 0) + 350;
+                save.keys = (save.keys || 0) + 1;
+                save.permMult = Math.min(30, (save.permMult || 1) + 1);
+                persistSave();
+                showToast(`🏆 أكملت كلمة «عـمّـان»! +350 🪙 +1 🔑 +مضاعف دائم x${save.permMult}!`);
+              } else {
+                persistSave();
+                showToast(`🔤 جمعت حرف «${p.letter}» (${save.wordHuntLetters.join(' - ')})!`);
+              }
+            } else if (p.isMysteryBox) {
+              const rewards = [
+                () => { save.coins = (save.coins || 0) + 200; return '🎁 صندوق الغموض: +200 قرش!'; },
+                () => { save.keys = (save.keys || 0) + 2; return '🎁 صندوق الغموض: +2 مفتاح إنعاش!'; },
+                () => { save.permMult = Math.min(30, (save.permMult || 1) + 1); return `🎁 صندوق الغموض: مضاعف دائم x${save.permMult}!`; },
+                () => { activatePowerup('hoverboard'); return '🎁 صندوق الغموض: لوح تزلج مجاني!'; }
+              ];
+              const msg = rewards[Math.floor(Math.random() * rewards.length)]();
+              persistSave();
+              Sound.overdrive();
+              flashEdge('rgba(168, 85, 247, 0.65)');
+              showToast(msg);
+            } else if (p.isDallah) {
               save.seasonDallahs = (save.seasonDallahs || 0) + 1;
               state.runDallahs = (state.runDallahs || 0) + 1;
               persistSave();
@@ -15067,9 +15312,9 @@
           if (state.bankAngle) state.bankAngle *= Math.exp(-10 * dt);
           if (state.stumbleRecoil > 0) state.stumbleRecoil = Math.max(0, state.stumbleRecoil - dt);
           const airPitch = state.grounded ? 0.0 : Math.max(-0.22, Math.min(0.18, -state.velY * 0.012));
-          const rollFrac = state.rollTimer > 0 ? (1 - state.rollTimer / 0.36) : 0;
-          const targetRotX = state.rollTimer > 0 ? (rollFrac * Math.PI * 2) : (state.sliding ? 0.52 : airPitch);
-          const targetPosY = state.rollTimer > 0 ? (Math.sin(rollFrac * Math.PI) * 0.32) : (state.sliding ? 0.02 : (customGlb.mixer ? 0.0 : (state.grounded ? Math.abs(Math.cos(state.runCycle)) * 0.08 : 0.0)));
+          const rollFrac = state.rollTimer > 0 ? Math.min(1, 1 - state.rollTimer / 0.38) : 0;
+          const targetRotX = state.rollTimer > 0 ? (-rollFrac * Math.PI * 2) : (state.sliding ? 0.55 : airPitch);
+          const targetPosY = state.rollTimer > 0 ? (0.42 + Math.sin(rollFrac * Math.PI) * 0.25) : (state.sliding ? 0.02 : (customGlb.mixer ? 0.0 : (state.grounded ? Math.abs(Math.cos(state.runCycle)) * 0.08 : 0.0)));
           customGlb.group.scale.x += (targetScaleXZ - customGlb.group.scale.x) * slideLerp;
           customGlb.group.scale.y += (targetScaleY - customGlb.group.scale.y) * slideLerp;
           customGlb.group.scale.z += (targetScaleXZ - customGlb.group.scale.z) * slideLerp;
