@@ -5878,13 +5878,49 @@
       ];
 
       const POWERUPS_META = [
-        { id: 'magnet', name: 'مغناطيس العملات', icon: '🧲', color: '#38bdf8', desc: 'يجذب العملات من جميع المسارات تلقائياً' },
-        { id: 'shield', name: 'درع الحماية', icon: '🛡️', color: '#10b981', desc: 'يحميك من اصطدام واحد دون خسارة' },
-        { id: 'boost', name: 'تسريع الباص السريع', icon: '⚡', color: '#f59e0b', desc: 'انطلاقة فائقة السرعة مع حصانة مؤقتة' },
-        { id: 'double', name: 'مضاعفة العملات x2', icon: '💰', color: '#facc15', desc: 'يضاعف قيمة كل عملة تجمعها' },
+        { id: 'magnet', name: 'مغناطيس القروش', icon: '🧲', color: '#38bdf8', desc: 'يجذب القروش من جميع المسارات تلقائياً' },
+        { id: 'shield', name: 'سندويشة فلافل (درع)', icon: '🥙', color: '#10b981', desc: 'درع أردني أصيل يحميك من اصطدام واحد' },
+        { id: 'boost', name: 'فنجان قهوة سادة', icon: '☕', color: '#f59e0b', desc: 'انطلاقة سرعة فائقة مع حصانة كاملة' },
+        { id: 'vip_card', name: 'بطاقة الباص السريع VIP', icon: '🎫', color: '#a855f7', desc: 'تفتح مسار VIP خالٍ من الزحمة وتحوّل العوائق لقروش x2' },
+        { id: 'double', name: 'مضاعفة القروش x2', icon: '🪙', color: '#facc15', desc: 'يضاعف قيمة كل قرش تجمعه في الجولة' },
         { id: 'boots', name: 'حذاء القفز الخارق', icon: '👟', color: '#22d3ee', desc: 'قفز فائق يوصلك لأسطح الباصات مباشرة' },
-        { id: 'jetpack', name: 'الطيران النفاث', icon: '🚀', color: '#f97316', desc: 'تحليق فوق جميع العوائق مع مسار عملات جوي' },
-        { id: 'hoverboard', name: 'لوح التزلج الأردني', icon: '🛹', color: '#ec4899', desc: 'لوح متوهج يحميك من الاصطدام (زر H أو نقر مزدوج)' }
+        { id: 'jetpack', name: 'طيران عمّان النفاث', icon: '🚀', color: '#f97316', desc: 'تحليق فوق جميع العوائق مع مسار قروش جوي' },
+        { id: 'hoverboard', name: 'لوح التزلج الأردني', icon: '🛹', color: '#ec4899', desc: 'لوح متوهج يحميك من الاصطدام (نقر مزدوج)' }
+      ];
+
+      // Deterministic Mulberry32 PRNG for Jordan Daily Seed Challenge
+      function getDailySeedCode() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}${m}${day}`;
+      }
+      let dailyRngState = 1337;
+      function resetDailyRng() {
+        const code = parseInt(getDailySeedCode(), 10) || 20261229;
+        dailyRngState = (code * 2654435761) >>> 0;
+      }
+      function gameRand() {
+        if (state && state.gameMode === 'daily') {
+          let t = (dailyRngState += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+        return Math.random();
+      }
+      const INSPECTOR_BARKS = [
+        '👮 "البطاقة يا شباب! وين التذكرة؟"',
+        '👮 "وقّف يا صاحبي، تفتيش الباص السريع!"',
+        '👮 "مش رح تهرب من دوّار الجامعة!"',
+        '👮 "تذكرة الباص السريع لو سمحت!"'
+      ];
+      const NEARMISS_BARKS = [
+        '🔥 عالشعرة!',
+        '⚡ يا ساتر!',
+        '💨 على آخر لحظة!',
+        '🌟 تفادي أسطوري!'
       ];
 
       const ZONES = [
@@ -5930,7 +5966,9 @@
         permMult: 1,
         trophies: [],
         discoveredPlaces: [],
-        upgrades: { magnet: 1, shield: 1, boost: 1, double: 1, boots: 1, jetpack: 1, hoverboard: 1 },
+        upgrades: { magnet: 1, shield: 1, boost: 1, vip_card: 1, double: 1, boots: 1, jetpack: 1, hoverboard: 1 },
+        dailyBestDist: 0,
+        dailyBestDate: '',
         missions: [
           { id: 'm1', title: 'اركض مسافة 400 متر', type: 'dist', target: 400, prog: 0, reward: 60, claimed: false },
           { id: 'm2', title: 'اجمع 35 عملة ذهبية', type: 'coins', target: 35, prog: 0, reward: 75, claimed: false },
@@ -6478,6 +6516,21 @@
             bctx.fillRect(x * 0.5, y * 0.5, 1.8, 1.8);
           }
         }
+
+        // Realistic dark tire-wear wheel tracks along all 3 BRT lanes + asphalt repair patches
+        [170, 512, 854].forEach((lx) => {
+          [-54, 54].forEach((off) => {
+            const tg = ctx.createLinearGradient(lx + off - 28, 0, lx + off + 28, 0);
+            tg.addColorStop(0, 'rgba(10, 12, 16, 0)');
+            tg.addColorStop(0.5, 'rgba(10, 12, 16, 0.24)');
+            tg.addColorStop(1, 'rgba(10, 12, 16, 0)');
+            ctx.fillStyle = tg;
+            ctx.fillRect(lx + off - 28, 0, 56, size);
+          });
+        });
+        ctx.fillStyle = 'rgba(26, 30, 38, 0.34)';
+        ctx.fillRect(210, 290, 118, 66);
+        ctx.fillRect(680, 640, 134, 72);
 
         // Fine tar crack seams for authentic city street wear
         ctx.strokeStyle = 'rgba(12, 14, 18, 0.45)';
@@ -7944,24 +7997,23 @@
         const multOd = chOd.trait === 'overdrive' ? 1.35 : 1.0;
         state.overdrive = Math.min(100, state.overdrive + amount * multOd);
         if (!wasReady && state.overdrive >= 100) {
-          Sound.station();
-          showToast('🔥 تيربو الباص السريع جاهز! اضغط الشريط أو E للتفعيل');
-          flashEdge('rgba(250, 204, 21, 0.75)');
+          activateOverdrive();
         }
       }
 
       function activateOverdrive() {
         if (state.screen !== 'playing' || state.overdrive < 100 || state.overdriveActive > 0) return;
         state.overdrive = 0;
-        state.overdriveActive = 6.5;
-        state.activePowerups.magnet = Math.max(state.activePowerups.magnet, 6.5);
-        state.activePowerups.double = Math.max(state.activePowerups.double, 6.5);
+        state.overdriveActive = 7.2;
+        state.activePowerups.magnet = Math.max(state.activePowerups.magnet, 7.2);
+        state.activePowerups.double = Math.max(state.activePowerups.double, 7.2);
         state.fovPunch = 8.5;
-        state.shakeTime = 0.24;
+        state.shakeTime = 0.22;
         Sound.overdrive();
-        spawnShockwave(state.playerX, state.groundY, 0, 0xf59e0b, 7.5);
-        flashEdge('rgba(239, 68, 68, 0.85)');
-        showToast('🔥 تيربو الباص السريع — تحطيم وحصانة كاملة!');
+        if (Sound && Sound.bgmAudio) { try { Sound.bgmAudio.playbackRate = 1.12; } catch(e){} }
+        spawnShockwave(state.playerX, state.groundY, 0, 0xfacc15, 7.8);
+        flashEdge('rgba(250, 204, 21, 0.82)');
+        showToast('🔥 وضع الدبكة السريع! حصانة وتحطيم وقروش ×2!');
       }
 
       function showToast(msg) {
@@ -8097,7 +8149,8 @@
 
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x8bc3ee);
-        scene.fog = null;
+        // Subtle far-horizon atmospheric blend ONLY at the distant skyline edge (185m-245m; playable road 0-185m is 100% crystal clear!)
+        scene.fog = new THREE.Fog(0xdce8f4, 185, 245);
 
         camera = new THREE.PerspectiveCamera(58, container.clientWidth / container.clientHeight, 0.25, 240);
         camera.position.set(1.8, 2.3, 4.2);
@@ -8260,6 +8313,50 @@
       // =========================================================
       // 5. ATMOSPHERIC DUST & DYNAMIC DAY / SUNSET / NIGHT CYCLE
       // =========================================================
+      let ammanRainPoints = null;
+      let ammanRainPositions = null;
+      function buildAmmanRain() {
+        if (ammanRainPoints) return;
+        const count = 180;
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 26;
+          pos[i * 3 + 1] = Math.random() * 14 + 0.5;
+          pos[i * 3 + 2] = -Math.random() * 44 + 4;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          color: 0xcbe4ff,
+          size: 0.14,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false
+        });
+        ammanRainPoints = new THREE.Points(geo, mat);
+        ammanRainPoints.visible = false;
+        ammanRainPoints.frustumCulled = false;
+        ammanRainPositions = pos;
+        scene.add(ammanRainPoints);
+      }
+      function updateAmmanRain(dt) {
+        if (!ammanRainPoints) buildAmmanRain();
+        const active = (state.rainTimer > 0) || (save.settings && save.settings.weather === 'rain');
+        ammanRainPoints.visible = active;
+        if (!active) return;
+        const pos = ammanRainPositions;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] -= 22 * dt;
+          pos[i + 2] += (state.speed * 0.65) * dt;
+          if (pos[i + 1] < 0.1 || pos[i + 2] > 6) {
+            pos[i] = (Math.random() - 0.5) * 26;
+            pos[i + 1] = 11 + Math.random() * 4;
+            pos[i + 2] = -Math.random() * 42;
+          }
+        }
+        ammanRainPoints.geometry.attributes.position.needsUpdate = true;
+      }
+
       function buildAtmosphericDust() {
         const count = 140;
         const pos = new Float32Array(count * 3);
@@ -8295,7 +8392,7 @@
         else if (save.settings.timeMode === 'sunset') phase = 0.48;
         else if (save.settings.timeMode === 'night') phase = 0.78;
         else if (state.screen === 'playing') {
-          state.dayTime = (state.dayTime + dt * 0.011) % 1;
+          state.dayTime = (state.dayTime + dt * 0.017) % 1;
           phase = state.dayTime;
         }
 
@@ -8489,6 +8586,112 @@
           color: 0xfef08a, transparent: true, opacity: 0.0, visible: false,
           blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
         });
+
+        // Soft Ground Contact AO Strips along both yellow curbs & commercial building facades (4 draw calls total!)
+        const aoStripMat = new THREE.MeshBasicMaterial({
+          color: 0x050814, transparent: true, opacity: 0.30, depthWrite: false
+        });
+        const curbAoGeo = new THREE.PlaneGeometry(0.95, 340);
+        [-5.45, 5.45].forEach((ax) => {
+          const ao = new THREE.Mesh(curbAoGeo, aoStripMat);
+          ao.rotation.x = -Math.PI / 2;
+          ao.position.set(ax, 0.016, -140);
+          ao.matrixAutoUpdate = false; ao.updateMatrix();
+          scene.add(ao);
+        });
+        const wallAoGeo = new THREE.PlaneGeometry(1.6, 340);
+        [-15.2, 15.2].forEach((ax) => {
+          const ao = new THREE.Mesh(wallAoGeo, aoStripMat);
+          ao.rotation.x = -Math.PI / 2;
+          ao.position.set(ax, 0.355, -140);
+          ao.matrixAutoUpdate = false; ao.updateMatrix();
+          scene.add(ao);
+        });
+
+        // AMMAN'S 7 HILLS PANORAMA + CITADEL PILLARS + RAGHADAN GIANT FLAGPOLE ON THE DISTANT HORIZON
+        try {
+          const hillLimestoneMat = new THREE.MeshLambertMaterial({ color: 0xd8cdb8 });
+          const hillFarMat = new THREE.MeshLambertMaterial({ color: 0xc5bba8 });
+          const hillSpecs = [
+            [-68, -6, -214, 58, 30, 26, hillLimestoneMat],
+            [68, -6, -212, 62, 34, 26, hillLimestoneMat],
+            [0, -10, -228, 92, 36, 28, hillFarMat]
+          ];
+          hillSpecs.forEach(([hx, hy, hz, rx, ry, rz, mat]) => {
+            const hMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat);
+            hMesh.scale.set(rx, ry, rz);
+            hMesh.position.set(hx, hy, hz);
+            hMesh.matrixAutoUpdate = false; hMesh.updateMatrix();
+            scene.add(hMesh);
+          });
+
+          // 48 Tiered Amman Hillside Limestone Houses (1 single InstancedMesh draw call!)
+          const hBoxGeo = new THREE.BoxGeometry(5.2, 3.8, 4.4);
+          const hBoxMat = new THREE.MeshLambertMaterial({ color: 0xefe7d6 });
+          const hillHouses = new THREE.InstancedMesh(hBoxGeo, hBoxMat, 48);
+          const hm = new THREE.Matrix4();
+          for (let hi = 0; hi < 48; hi++) {
+            const side = hi % 2 === 0 ? -1 : 1;
+            const row = Math.floor(hi / 2);
+            const hx = side * (34 + (row % 8) * 7.8 + ((hi * 17) % 5));
+            const hy = 6 + Math.floor(row / 8) * 5.8 + (row % 3) * 1.4;
+            const hz = -196 - (row % 4) * 5.5;
+            hm.makeTranslation(hx, hy, hz);
+            hillHouses.setMatrixAt(hi, hm);
+          }
+          hillHouses.instanceMatrix.needsUpdate = true;
+          hillHouses.matrixAutoUpdate = false; hillHouses.updateMatrix();
+          scene.add(hillHouses);
+
+          // Iconic Amman Citadel Temple of Hercules Pillars on Left Hillcrest
+          const citMat = new THREE.MeshLambertMaterial({ color: 0xe6d6b8 });
+          [-48, -44.8, -41.6].forEach((cx) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 9.5, 8), citMat);
+            p.position.set(cx, 25.5, -206);
+            p.matrixAutoUpdate = false; p.updateMatrix();
+            scene.add(p);
+          });
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.1, 1.3), citMat);
+          lintel.position.set(-44.8, 30.6, -206);
+          lintel.matrixAutoUpdate = false; lintel.updateMatrix();
+          scene.add(lintel);
+
+          // Iconic Raghadan Giant Flagpole (سارية علم رغدان) on Right Hillcrest
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, 42, 8), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+          pole.position.set(46, 44, -204);
+          pole.matrixAutoUpdate = false; pole.updateMatrix();
+          scene.add(pole);
+          if (jordanFlagTex) {
+            const ragFlag = new THREE.Mesh(
+              new THREE.PlaneGeometry(14.5, 7.6),
+              new THREE.MeshBasicMaterial({ map: jordanFlagTex, side: THREE.DoubleSide })
+            );
+            ragFlag.position.set(53.2, 61.0, -204);
+            ragFlag.matrixAutoUpdate = false; ragFlag.updateMatrix();
+            scene.add(ragFlag);
+          }
+        } catch (e) {}
+
+        // Drifting Sunlit Amman Clouds Layer (7 soft lightweight billboard sprites)
+        window.ammanClouds = [];
+        try {
+          const cc = document.createElement('canvas');
+          cc.width = 128; cc.height = 64;
+          const cctx = cc.getContext('2d');
+          const cg = cctx.createRadialGradient(64, 34, 8, 64, 34, 58);
+          cg.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+          cg.addColorStop(0.55, 'rgba(241, 245, 249, 0.36)');
+          cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          cctx.fillStyle = cg; cctx.fillRect(0, 0, 128, 64);
+          const cMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cc), transparent: true, opacity: 0.72, depthWrite: false });
+          for (let ci = 0; ci < 7; ci++) {
+            const sp = new THREE.Sprite(cMat);
+            sp.position.set(-90 + ci * 32, 48 + (ci % 3) * 9, -185 - (ci % 2) * 24);
+            sp.scale.set(36 + (ci % 3) * 10, 14 + (ci % 2) * 4, 1);
+            scene.add(sp);
+            window.ammanClouds.push(sp);
+          }
+        } catch (e) {}
 
         // Distant Al-Abdali Modern Glass High-Rise Towers & Sports City Stadium Floodlights on the Amman skyline
         const towerGlassMat = new THREE.MeshStandardMaterial({ color: 0x3b607e, roughness: 0.15, metalness: 0.85, envMapIntensity: 1.8 });
@@ -9563,6 +9766,27 @@
             const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.8, 0.22), steelMat);
             p.position.set(-9.0, 1.9, sz);
             stG.add(p);
+          });
+          // Waiting Commuters standing under the Covered Amman BRT Station Canopy
+          [-2.2, 2.0].forEach((cz, ci) => {
+            const cG = new THREE.Group();
+            const coatMat = new THREE.MeshLambertMaterial({ color: ci === 0 ? 0x1e3a8a : 0x7f1d1d });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 1.05, 8), coatMat);
+            body.position.y = 0.85; cG.add(body);
+            const hd = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshLambertMaterial({ color: 0xdca57c }));
+            hd.position.y = 1.56; cG.add(hd);
+            cG.position.set(-8.1, 0.34, cz);
+            stG.add(cG);
+          });
+          // Authentic Amman Limestone Rooftop AC Units & Satellite Dishes on side roofs
+          const acMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+          [-19.2, 19.2].forEach((rx) => {
+            const ac = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.65), acMat);
+            ac.position.set(rx, 13.6, -2.5);
+            stG.add(ac);
+            const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.12, 0.22, 10), acMat);
+            dish.rotation.x = 0.7; dish.position.set(rx, 13.9, 2.5);
+            stG.add(dish);
           });
           g.add(stG);
         } else if (index === 7) {
@@ -12168,7 +12392,7 @@
       }
 
       function spawnPowerup(lane, y, z) {
-        const meta = POWERUPS_META[Math.floor(Math.random() * POWERUPS_META.length)];
+        const meta = POWERUPS_META[Math.floor(gameRand() * POWERUPS_META.length)];
         const mesh = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.45, 0),
           new THREE.MeshStandardMaterial({
@@ -12185,22 +12409,42 @@
       }
 
       function spawnPattern(z) {
-        if (state.gameMode === 'brt') {
-          const l1 = Math.floor(Math.random() * 3);
-          const l2 = (l1 + 1) % 3;
-          createBRTBus(l1, z, true, false);
-          createBRTBus(l2, z - 5, false, Math.random() < 0.6);
-          spawnCoinLine(l1, z + 3.5, 5, BUS_ROOF_Y + 0.9, false);
-          if (Math.random() < 0.45) createHighBarrier(l1, z - 3.2, BUS_ROOF_Y);
-          if (Math.random() < 0.25) spawnPowerup((l1 + 2) % 3, 1.1, z - 2);
-          return 21;
+        // Mid-Run Event 1: أزمة دوّار الداخلية (Fun Rooftop Bus Parkour Wave)
+        if (state.midRunEvent === 'dakhliyeh_jam') {
+          const pLane = Math.floor(gameRand() * 3);
+          const sLane = (pLane + 1) % 3;
+          createBRTBus(pLane, z, true, false);
+          createBRTBus(pLane, z - 12.8, false, false);
+          createBRTBus(sLane, z - 6.0, false, false);
+          spawnCoinLine(pLane, z + 3.2, 6, BUS_ROOF_Y + 0.95, false);
+          spawnCoinLine(pLane, z - 9.2, 5, BUS_ROOF_Y + 1.25, true);
+          if (gameRand() < 0.45) spawnPowerup(pLane, BUS_ROOF_Y + 1.15, z - 12.8);
+          return 36;
+        }
+        // Mid-Run Event 2: سرفيس متهوّر (Lane-switching traffic wave with clear safe lanes)
+        if (state.midRunEvent === 'reckless_service') {
+          const cLane = Math.floor(gameRand() * 3);
+          const freeLane = (cLane + 1) % 3;
+          createTrafficCar(cLane, z - 3);
+          spawnCoinLine(freeLane, z + 2.5, 6, 1.05, false);
+          if (gameRand() < 0.4) spawnPowerup(freeLane, 1.15, z - 7);
+          return 29;
         }
 
-        const roll = Math.random();
-        if (roll < 0.20 && state.distance > 35) {
-          // Pattern 0: MULTI-BUS ROOFTOP PARKOUR CONVOY (3 sequential BRT buses + high-altitude coin arcs + rooftop powerup!)
-          const parkLane = Math.floor(Math.random() * 3);
-          const sideLane = (parkLane + 1) % 3;
+        if (state.gameMode === 'brt') {
+          const l1 = Math.floor(gameRand() * 3);
+          const l2 = (l1 + 1) % 3;
+          createBRTBus(l1, z, true, false);
+          if (gameRand() < 0.45) createBRTBus(l2, z - 7, false, gameRand() < 0.45);
+          spawnCoinLine(l1, z + 3.5, 5, BUS_ROOF_Y + 0.9, false);
+          if (gameRand() < 0.30) spawnPowerup((l1 + 2) % 3, 1.1, z - 2);
+          return 30;
+        }
+
+        const roll = gameRand();
+        if (roll < 0.22 && state.distance > 40) {
+          // Pattern 0: MULTI-BUS ROOFTOP PARKOUR CONVOY (Clean open side lanes, zero cluttered barriers)
+          const parkLane = Math.floor(gameRand() * 3);
           createBRTBus(parkLane, z, true, false);
           createBRTBus(parkLane, z - 12.6, false, false);
           createBRTBus(parkLane, z - 25.2, false, false);
@@ -12208,63 +12452,55 @@
           spawnCoinLine(parkLane, z - 8.8, 5, BUS_ROOF_Y + 1.25, true);
           spawnCoinLine(parkLane, z - 21.4, 5, BUS_ROOF_Y + 0.95, false);
           spawnPowerup(parkLane, BUS_ROOF_Y + 1.15, z - 25.2);
-          createLowBarrier(sideLane, z - 7.0, 0, 1);
-          return 38;
+          return 44;
         }
-        if (roll < 0.40) {
-          // Pattern 1: BRT Bus w/ Ramp + Rooftop Coins + Moving Adjacent Bus + Low Barrier on Side
-          const mainLane = Math.floor(Math.random() * 3);
+        if (roll < 0.46) {
+          // Pattern 1: BRT Bus w/ Ramp + Rooftop Coins + 2 wide-open safe lanes
+          const mainLane = Math.floor(gameRand() * 3);
           const otherLane = (mainLane + 1) % 3;
           const freeLane = (mainLane + 2) % 3;
           createBRTBus(mainLane, z, true, false);
           spawnCoinLine(mainLane, z + 3.5, 5, BUS_ROOF_Y + 0.95, false);
-          if (Math.random() < 0.65) createBRTBus(otherLane, z - 5.5, false, Math.random() < 0.5);
-          else createLowBarrier(otherLane, z - 1.5, 0, 0); // Concrete Jersey
-          if (Math.random() < 0.42) createHighBarrier(mainLane, z - 3.2, BUS_ROOF_Y);
-          if (Math.random() < 0.28) spawnPowerup(freeLane, 1.15, z - 3.0);
-          return 26;
-        } else if (roll < 0.52) {
-          // Pattern 2: Varied Height Trio (Jump over Concrete/Chrome Barrier w/ Coin Arc + Slide Under High Gate + Open Fast Lane)
-          const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-          createLowBarrier(lanes[0], z, 0, Math.random() < 0.5 ? 0 : 4);
-          spawnCoinLine(lanes[0], z + 4.4, 5, 1.0, true); // Arc over low barrier!
-          createHighBarrier(lanes[1], z - 2.5, 0);
-          spawnCoinLine(lanes[2], z + 3.0, 4, 1.0, false); // Clean open lane
-          if (Math.random() < 0.24) spawnPowerup(lanes[1], 0.85, z - 2.5); // Reward for sliding!
-          return 22;
-        } else if (roll < 0.76) {
-          // Pattern 3: Staggered Amman Roadwork Slalom (A-Frame / Orange Water Barrier / Rounded Barricade)
-          const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-          createLowBarrier(lanes[0], z, 0, 1 + Math.floor(Math.random() * 3));
-          createLowBarrier(lanes[1], z - 6.5, 0, Math.floor(Math.random() * 5));
-          createTrafficCar(lanes[2], z - 10.5);
-          spawnCoinLine(lanes[2], z + 2.5, 4, 1.0, false);
-          spawnCoinLine(lanes[0], z - 5.0, 4, 1.0, false);
-          return 21;
-        } else if (roll < 0.89) {
-          // Pattern 4: Subway Surfers Classic — Open Amman Manholes + Dual Jump-or-Slide Rope Gate!
-          const l0 = Math.floor(Math.random() * 3);
+          if (gameRand() < 0.42) createBRTBus(otherLane, z - 7.5, false, gameRand() < 0.4);
+          spawnCoinLine(freeLane, z + 2.0, 5, 1.0, false);
+          if (gameRand() < 0.34) spawnPowerup(freeLane, 1.15, z - 4.0);
+          return 34;
+        } else if (roll < 0.64) {
+          // Pattern 2: Easy Single Jump or Slide + 2 Open Lanes (Great rhythm, low barrier count)
+          const l0 = Math.floor(gameRand() * 3);
           const l1 = (l0 + 1) % 3;
           const l2 = (l0 + 2) % 3;
-          createManhole(l0, z);
-          createTrafficCar(l1, z - 2.5);
-          createDualRopeBarrier(z - 9.5);
-          spawnCoinLine(l2, z + 2.5, 5, 1.0, false);
-          spawnCoinLine(l0, z - 7.5, 5, 1.1, true);
-          if (Math.random() < 0.36) spawnPowerup(l2, 1.15, z - 5.0);
-          return 22;
+          if (gameRand() < 0.55) {
+            createLowBarrier(l0, z, 0, gameRand() < 0.5 ? 0 : 4);
+            spawnCoinLine(l0, z + 4.4, 5, 1.0, true);
+          } else {
+            createHighBarrier(l0, z - 2.0, 0);
+            if (gameRand() < 0.38) spawnPowerup(l0, 0.85, z - 2.0);
+          }
+          spawnCoinLine(l1, z + 2.5, 5, 1.0, false);
+          if (gameRand() < 0.32) createTrafficCar(l2, z - 9.0);
+          return 31;
+        } else if (roll < 0.82) {
+          // Pattern 3: Smooth Amman Traffic Cruise (1 Car + 1 Optional Barrier, generous breathing room)
+          const l0 = Math.floor(gameRand() * 3);
+          const l1 = (l0 + 1) % 3;
+          const l2 = (l0 + 2) % 3;
+          createTrafficCar(l0, z - 4.0);
+          if (gameRand() < 0.45) createLowBarrier(l1, z - 1.0, 0, 1 + Math.floor(gameRand() * 3));
+          spawnCoinLine(l2, z + 3.0, 6, 1.0, false);
+          if (gameRand() < 0.32) spawnPowerup(l2, 1.15, z - 6.0);
+          return 30;
         } else {
-          // Pattern 5: Moving Silver-White-Red BRT Express + Open Manhole + Clear Lane
-          const busLane = Math.floor(Math.random() * 3);
+          // Pattern 4: Express BRT + Coin Highway (Rare Manhole or Rope Gate)
+          const busLane = Math.floor(gameRand() * 3);
           const freeLane = (busLane + 1) % 3;
           const thirdLane = (busLane + 2) % 3;
           createBRTBus(busLane, z - 6, false, true);
-          if (Math.random() < 0.5) createManhole(thirdLane, z);
-          else createLowBarrier(thirdLane, z, 0, Math.random() < 0.5 ? 0 : 2);
-          if (Math.random() < 0.55) createHighBarrier(thirdLane, z - 7.5, 0);
-          spawnCoinLine(freeLane, z + 3.2, 5, 1.0, false);
-          if (Math.random() < 0.30) spawnPowerup(freeLane, 1.15, z - 6.5);
-          return 21;
+          if (gameRand() < 0.30) createManhole(thirdLane, z);
+          else if (gameRand() < 0.14) createDualRopeBarrier(z - 10.5);
+          spawnCoinLine(freeLane, z + 3.2, 6, 1.0, false);
+          if (gameRand() < 0.36) spawnPowerup(freeLane, 1.15, z - 6.5);
+          return 32;
         }
       }
 
@@ -12375,12 +12611,12 @@
         Sound.stumble();
         Sound.whistle();
         flashEdge('rgba(239, 68, 68, 0.72)');
-        showToast(reason || '⚠️ تعثرت! المفتش والكلب خلفك مباشرة!');
+        showToast(reason || INSPECTOR_BARKS[Math.floor(Math.random() * INSPECTOR_BARKS.length)]);
       }
 
       function activatePowerup(id) {
         const lvl = (save.upgrades && save.upgrades[id]) || 1;
-        const baseDur = (id === 'boots' || id === 'hoverboard') ? 10 : (id === 'jetpack' ? 8 : 6);
+        const baseDur = (id === 'boots' || id === 'hoverboard') ? 10 : (id === 'jetpack' || id === 'vip_card' ? 8 : 6);
         const duration = baseDur + (lvl - 1) * 2.2;
         state.activePowerups[id] = duration;
         if (id === 'jetpack') {
@@ -12392,6 +12628,11 @@
         } else if (id === 'hoverboard') {
           Sound.hoverboard();
           spawnShockwave(state.playerX, state.groundY, 0, 0xec4899, 4.6);
+        } else if (id === 'vip_card') {
+          state.activePowerups.double = Math.max(state.activePowerups.double, duration);
+          Sound.station();
+          spawnShockwave(state.playerX, state.groundY, 0, 0xa855f7, 6.2);
+          flashEdge('rgba(168, 85, 247, 0.65)');
         } else {
           Sound.powerup();
         }
@@ -12464,7 +12705,7 @@
         state.stationIdx = 0;
         state.runCycle = 0;
         state.shakeTime = 0;
-        state.activePowerups = { magnet: 0, shield: 0, boost: 0, double: 0, boots: 0, jetpack: 0, hoverboard: 0 };
+        state.activePowerups = { magnet: 0, shield: 0, boost: 0, vip_card: 0, double: 0, boots: 0, jetpack: 0, hoverboard: 0 };
         state.stumbleTimer = 5.5;
         state.chaserZ = 1.42;
         state.chaserTargetZ = 1.42;
@@ -12477,6 +12718,13 @@
         state.recordBrokenThisRun = false;
         state.rushHourTimer = 0;
         state.nextRushHourDist = 360;
+        state.slowMoTimer = 0;
+        state.nearMissStreak = 0;
+        state.rainTimer = 0;
+        state.nextRainDist = 420;
+        state.midRunEvent = null;
+        state.midRunEventTimer = 0;
+        state.nextMidRunEventDist = 460;
         state.biomeIdx = 0;
         state.rollTimer = 0;
         state.bankAngle = 0;
@@ -12538,8 +12786,10 @@
           elModeBanner.style.display = 'block';
           elModeBanner.textContent = '⏱ الوقت المتبقي: 60 ث';
         } else if (state.gameMode === 'daily') {
+          resetDailyRng();
           elModeBanner.style.display = 'block';
-          elModeBanner.textContent = '🔥 التحدي اليومي: اركض 600 م بسرعة عالية';
+          elModeBanner.textContent = `🔥 تحدي الأردن اليومي • #${getDailySeedCode()}`;
+          showToast(`🔥 مسار اليوم الموحّد #${getDailySeedCode()} — نفس العوائق للجميع!`);
         } else if (state.gameMode === 'mission') {
           elModeBanner.style.display = 'block';
           const activeM = save.missions.find((m) => !m.claimed) || save.missions[0];
@@ -12616,6 +12866,13 @@
         save.totalDist += distInt;
         save.totalNearMiss += state.runNearMiss;
         save.weeklyProg = Math.min(save.weeklyTarget, save.weeklyProg + distInt);
+        if (state.gameMode === 'daily') {
+          const todayCode = getDailySeedCode();
+          if (save.dailyBestDate !== todayCode || distInt > (save.dailyBestDist || 0)) {
+            save.dailyBestDate = todayCode;
+            save.dailyBestDist = distInt;
+          }
+        }
         if (distInt > save.bestDist) {
           save.bestDist = distInt;
           if (state.currentGhostRec && state.currentGhostRec.length > 6) {
@@ -12991,6 +13248,33 @@
             showToast('🚦 ساعة الذروة! عملات مضاعفة ×2 لمدة 14 ثانية!');
           }
         }
+        // Dynamic Amman Light Rain Waves
+        if (state.distance >= (state.nextRainDist || 420)) {
+          state.nextRainDist = state.distance + 520;
+          state.rainTimer = 26;
+          showToast('🌧️ زخّات مطر خفيفة في عمّان!');
+        }
+        if (state.rainTimer > 0) state.rainTimer = Math.max(0, state.rainTimer - dt);
+        updateAmmanRain(dt);
+
+        // Mid-Run Events (أزمة دوّار الداخلية & سرفيس متهوّر)
+        if (state.distance >= (state.nextMidRunEventDist || 460) && !state.midRunEvent && state.busBonusTimer <= 0) {
+          state.nextMidRunEventDist = state.distance + 480;
+          const ev = (Math.floor(state.distance / 480) % 2 === 1) ? 'dakhliyeh_jam' : 'reckless_service';
+          state.midRunEvent = ev;
+          state.midRunEventTimer = ev === 'dakhliyeh_jam' ? 16 : 13;
+          Sound.whistle();
+          if (ev === 'dakhliyeh_jam') {
+            showToast('🚦 أزمة دوّار الداخلية! اركض فوق أسطح الباصات!');
+          } else {
+            showToast('🚐 انتبه! سرفيس متهوّر يغيّر مساره!');
+          }
+        }
+        if (state.midRunEventTimer > 0) {
+          state.midRunEventTimer = Math.max(0, state.midRunEventTimer - dt);
+          if (state.midRunEventTimer <= 0) state.midRunEvent = null;
+        }
+
         const elRush = document.getElementById('rush-hour-banner');
         if (state.rushHourTimer > 0) {
           state.rushHourTimer = Math.max(0, state.rushHourTimer - dt);
@@ -13215,6 +13499,15 @@
               o.wheels[wi].rotation.x += dz * 1.6;
             }
           }
+          // Realistic Vehicle Suspension Bounce & Brake Light Flare on approaching BRT buses & cars
+          if ((o.type === 'bus' || o.type === 'car') && o.speedOffset > 0) {
+            const stNow = performance.now() * 0.008;
+            o.mesh.position.y = Math.abs(Math.sin(stNow + o.z * 0.25)) * 0.032;
+            o.mesh.rotation.x = Math.sin(stNow * 0.7 + o.z * 0.18) * 0.009;
+            if (o.type === 'bus' && o.z > -48 && o.z < 4 && Math.random() < 0.06) {
+              spawnFootstepDust(o.mesh.position.x + 0.85, 0.42, o.z - o.length * 0.48, 0.22, 1, 0.9);
+            }
+          }
           // Smart Traffic AI: blink amber turn signal (-64m..-44m), then glide smoothly into target lane (-44m..-28m)
           if (o.type === 'car' && o.targetLane !== undefined && o.targetLane !== o.lane) {
             if (o.z > -64 && o.z <= -42) {
@@ -13240,21 +13533,33 @@
             continue;
           }
 
+          // VIP BRT Card clears upcoming obstacles into golden coins!
+          if (state.activePowerups.vip_card > 0 && o.z > -36 && o.z < 1.5 && o.type !== 'bus') {
+            spawnBurst(o.mesh.position.x, 1.0, o.z, 0xfacc15);
+            spawnCoin(o.lane, 1.0, o.z);
+            scene.remove(o.mesh);
+            obstacles.splice(i, 1);
+            continue;
+          }
+
           const laneDx = Math.abs(state.playerX - LANE_X[o.lane]);
-          if ((o.type === 'bus' || o.type === 'car') && !o.nearMissed && Math.abs(o.z) < 2.3 && laneDx >= 1.12 && laneDx < 3.45 && state.playerY < 1.8) {
+          if ((o.type === 'bus' || o.type === 'car') && !o.nearMissed && Math.abs(o.z) < 2.5 && laneDx >= 0.98 && laneDx < 3.55 && state.playerY < 1.9) {
             o.nearMissed = true;
             state.runNearMiss += 1;
-            state.fovPunch = Math.max(state.fovPunch, 4.2);
-            addOverdrive(18);
+            state.nearMissStreak = (state.nearMissStreak || 0) + 1;
+            state.slowMoTimer = 0.085;
+            state.fovPunch = Math.max(state.fovPunch, 4.8);
+            addOverdrive(22);
             if (o.type === 'bus') { Sound.busHorn(); Sound.busWhoosh(); } else Sound.nearMiss();
-            flashEdge('rgba(250, 204, 21, 0.55)');
-            triggerSkillBonus(o.type === 'bus' ? '🚌 تفادي الباص السريع!' : '⚡ تفادٍ قريب!', o.type === 'bus' ? 45 : 35);
+            flashEdge('rgba(250, 204, 21, 0.62)');
+            const nmBark = NEARMISS_BARKS[(state.nearMissStreak - 1) % NEARMISS_BARKS.length];
+            triggerSkillBonus(o.type === 'bus' ? `🚌 ${nmBark} باص سريع!` : `${nmBark}`, o.type === 'bus' ? 60 : 50);
           }
           if (o.type === 'rope') {
-            if (Math.abs(o.z) < 0.62 && state.activePowerups.jetpack <= 0) {
-              if (!state.sliding && state.playerY < 1.32) hitIdx = i;
+            if (Math.abs(o.z) < 0.56 && state.activePowerups.jetpack <= 0 && state.activePowerups.vip_card <= 0) {
+              if (!state.sliding && state.playerY < 1.25) hitIdx = i;
             }
-          } else if (laneDx < 1.12 && state.activePowerups.jetpack <= 0) {
+          } else if (laneDx < 0.98 && state.activePowerups.jetpack <= 0) {
             if (o.type === 'manhole') {
               if (!o.stumbled && Math.abs(o.z) < 0.85 && state.playerY < 0.42) {
                 o.stumbled = true;
@@ -13772,8 +14077,19 @@
           playerFillLight.position.set(state.playerX + 1.45, state.playerY + 1.85, 2.05);
         }
         // Elevated Unobstructed Runner Camera: 1.21m runner occupies bottom ~22% of viewport; 3.25m BRT buses tower clearly ahead
+        // Drift Amman sky clouds smoothly across the horizon
+        if (window.ammanClouds) {
+          for (let ci = 0; ci < window.ammanClouds.length; ci++) {
+            const cl = window.ammanClouds[ci];
+            cl.position.x += dt * (0.9 + (ci % 3) * 0.35);
+            if (cl.position.x > 130) cl.position.x = -130;
+          }
+        }
+        // Cinematic Micro Head-Bob synced to stride + tactile landing camera dip
+        const headBob = (state.grounded && !state.sliding) ? Math.sin(state.runCycle * 2.0) * 0.036 : 0.0;
+        const landDip = -(state.landSquash || 0) * 0.24;
         const camX = state.playerX * 0.72;
-        const camY = (state.sliding ? 2.85 : 3.22) + state.playerY * 0.68;
+        const camY = (state.sliding ? 2.85 : 3.22) + state.playerY * 0.68 + headBob + landDip;
         const camZ = state.activePowerups.boost > 0 ? 6.05 : (state.sliding ? 6.10 : 5.55);
 
         camera.position.x += (camX - camera.position.x) * camSmooth;
@@ -13803,7 +14119,15 @@
           fpsFrames = 0;
           return;
         }
-        update(smoothDt);
+        let effDt = smoothDt;
+        if (state.slowMoTimer > 0) {
+          state.slowMoTimer = Math.max(0, state.slowMoTimer - smoothDt);
+          effDt = smoothDt * 0.55;
+        }
+        if (state.overdriveActive <= 0 && Sound && Sound.bgmAudio && Sound.bgmAudio.playbackRate !== 1.0) {
+          try { Sound.bgmAudio.playbackRate = 1.0; } catch(e){}
+        }
+        update(effDt);
         renderer.render(scene, camera);
         fpsFrames++;
         if (now - fpsLastTime >= 750) {
@@ -13935,13 +14259,21 @@
           const lvl = save.upgrades[p.id] || 1;
           const cost = lvl * 90;
           const maxed = lvl >= 5;
+          const baseD = (p.id === 'boots' || p.id === 'hoverboard') ? 10 : (p.id === 'jetpack' || p.id === 'vip_card' ? 8 : 6);
+          const curDur = (baseD + (lvl - 1) * 2.2).toFixed(1);
+          const nextDur = (baseD + lvl * 2.2).toFixed(1);
+          let segs = '';
+          for (let s = 1; s <= 5; s++) {
+            segs += `<span style="display:inline-block;width:16px;height:6px;border-radius:3px;margin-left:3px;background:${s <= lvl ? p.color : 'rgba(255,255,255,0.16)'};"></span>`;
+          }
           html += `<div class="row-card">
             <div>
-              <div class="item-name">${p.icon} ${p.name} (مستوى ${lvl}/5)</div>
+              <div class="item-name">${p.icon} ${p.name} <span style="font-size:11px;opacity:0.85;">(${lvl}/5)</span></div>
+              <div style="margin:3px 0 4px;">${segs} <span style="font-size:11px;color:#fcd34d;margin-right:4px;">⏱ ${curDur}ث${maxed ? '' : ' ← ' + nextDur + 'ث'}</span></div>
               <div class="item-desc">${p.desc}</div>
             </div>
             ${maxed
-              ? `<button class="small-btn done" type="button">أقصى مستوى</button>`
+              ? `<button class="small-btn done" type="button">أقصى مستوى ✓</button>`
               : `<button class="small-btn gold" data-action="upgrade-pu" data-id="${p.id}" type="button">تطوير (${cost} 🪙)</button>`}
           </div>`;
         });
@@ -14147,7 +14479,8 @@
         ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 34px Cairo, sans-serif';
         ctx.fillText(`المستوى ${save.level} • هل تستطيع تحطيم رقمي في عمّان؟ 🔥`, 540, 1145);
         ctx.fillStyle = '#64748b'; ctx.font = 'bold 26px Cairo, sans-serif';
-        ctx.fillText('AMMAN BRT RUNNER 3D', 540, 1235);
+        const dailyTag = (state && state.gameMode === 'daily') ? `تحدي اليوم #${getDailySeedCode()} • تحدّى صاحبك!` : 'تحدّى صاحبك على خط الباص السريع 99!';
+        ctx.fillText(dailyTag, 540, 1235);
 
         c.toBlob((blob) => {
           if (!blob) return;
