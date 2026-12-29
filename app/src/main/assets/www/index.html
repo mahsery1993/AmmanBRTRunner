@@ -55,35 +55,37 @@
       top: 0;
       left: 0;
       right: 0;
-      padding: 12px 14px;
+      padding: 8px 6px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
+      flex-wrap: nowrap;
       pointer-events: none;
       z-index: 15;
-      gap: 8px;
+      gap: 4px;
     }
 
     .hud-group {
       display: flex;
-      gap: 8px;
+      gap: 4px;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      min-width: 0;
     }
 
     .hud-pill {
       background: rgba(15, 23, 42, 0.78);
-      
-      
       border: 1px solid rgba(255, 255, 255, 0.16);
       color: #ffffff;
-      border-radius: 14px;
-      padding: 6px 12px;
+      border-radius: 12px;
+      padding: 4px 7px;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 4px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 11px;
+      white-space: nowrap;
+      flex-shrink: 1;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
     }
 
@@ -1807,6 +1809,47 @@
       user-select: none !important;
     }
 
+
+    /* === SUBWAY SURFERS MINIMALIST CLEAN HUD OVERRIDE === */
+    #gps-hud {
+      padding: 2px 9px !important;
+      font-size: 10px !important;
+      opacity: 0.80 !important;
+      backdrop-filter: none !important;
+      top: 46px !important;
+    }
+    #toast {
+      top: 74px !important;
+      padding: 5px 12px !important;
+      font-size: 11px !important;
+      max-width: 84vw !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+    }
+    #skill-popup {
+      top: 20% !important;
+      padding: 4px 12px !important;
+      font-size: 12px !important;
+      background: rgba(15, 23, 42, 0.72) !important;
+      border: 1px solid rgba(250, 204, 21, 0.85) !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25) !important;
+    }
+    #mode-banner {
+      top: 74px !important;
+      padding: 4px 11px !important;
+      font-size: 11px !important;
+      opacity: 0.9 !important;
+    }
+    #powerup-hud {
+      top: 110px !important;
+      transform: scale(0.86);
+      transform-origin: top right;
+      gap: 4px !important;
+    }
+    #quick-quest-banner {
+      top: 106px !important;
+      padding: 4px 10px !important;
+      font-size: 10.5px !important;
+    }
   </style>
   <style id="hud-clean-mobile-fix">
     /* Row 1: Single crisp horizontal top HUD bar — Pause button NEVER wraps behind GPS bar */
@@ -8011,7 +8054,7 @@
         elGpsHud.classList.toggle('show', playing);
         if (!playing) return;
         const now = performance.now();
-        if (!force && now - lastGpsDraw < 220) return;
+        if (!force && now - lastGpsDraw < 380) return;
         lastGpsDraw = now;
 
         const loopLen = 1680;
@@ -8152,10 +8195,11 @@
       }
 
       function showToast(msg) {
+        if (elSkillPopup) elSkillPopup.classList.remove('show');
         elToast.textContent = msg;
         elToast.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => elToast.classList.remove('show'), 2600);
+        toastTimer = setTimeout(() => elToast.classList.remove('show'), 1750);
       }
 
       function triggerSkillBonus(label, pts) {
@@ -8167,7 +8211,7 @@
         elSkillPopup.textContent = `${label} +${pts * state.combo}`;
         elSkillPopup.classList.add('show');
         if (skillTimer) clearTimeout(skillTimer);
-        skillTimer = setTimeout(() => elSkillPopup.classList.remove('show'), 1100);
+        skillTimer = setTimeout(() => elSkillPopup.classList.remove('show'), 820);
         Sound.coin();
       }
 
@@ -8285,20 +8329,23 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x8bc3ee);
         // Subtle far-horizon atmospheric blend ONLY at the distant skyline edge (185m-245m; playable road 0-185m is 100% crystal clear!)
-        scene.fog = new THREE.Fog(0xdce8f4, 185, 245);
+        scene.fog = new THREE.Fog(0xdce8f4, 145, 192);
 
-        camera = new THREE.PerspectiveCamera(58, container.clientWidth / container.clientHeight, 0.25, 240);
+        camera = new THREE.PerspectiveCamera(57, container.clientWidth / container.clientHeight, 0.25, 198);
         camera.position.set(1.8, 2.3, 4.2);
         camera.lookAt(0, 1.35, 0);
 
         renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, precision: 'mediump' });
-        const maxDpr = save.settings.quality === 'ultra' ? 1.25 : 1.0;
+        const maxDpr = save.settings.quality === 'ultra' ? 1.15 : 0.95;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
         renderer.setSize(container.clientWidth, container.clientHeight);
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.shadowMap.enabled = false;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
+        window._activeDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+        window._highFpsStreak = 0;
+        setTimeout(() => { try { renderer.compile(scene, camera); } catch(e){} }, 120);
 
         // Crisp 2-Light Amman Daylight Rig (no heavy PMREM cubemap or shadow-map pass for silky 60 FPS mobile!)
         envMapTex = null;
@@ -13117,70 +13164,64 @@
       }
 
       function spawnPattern(z) {
-        // Mid-Run Event 1: أزمة دوّار الداخلية (Fun Rooftop Bus Parkour Wave)
+        // Mid-Run Event 1: أزمة دوّار الداخلية (Lighter Rooftop Bus Parkour Wave)
         if (state.midRunEvent === 'dakhliyeh_jam') {
           const pLane = Math.floor(gameRand() * 3);
-          const sLane = (pLane + 1) % 3;
           createBRTBus(pLane, z, true, false);
-          createBRTBus(pLane, z - 12.8, false, false);
-          createBRTBus(sLane, z - 6.0, false, false);
+          createBRTBus(pLane, z - 13.0, false, false);
           spawnCoinLine(pLane, z + 3.2, 6, BUS_ROOF_Y + 0.95, false);
           spawnCoinLine(pLane, z - 9.2, 5, BUS_ROOF_Y + 1.25, true);
-          if (gameRand() < 0.45) spawnPowerup(pLane, BUS_ROOF_Y + 1.15, z - 12.8);
-          return 36;
+          if (gameRand() < 0.45) spawnPowerup(pLane, BUS_ROOF_Y + 1.15, z - 13.0);
+          return 46;
         }
-        // Mid-Run Event 2: سرفيس متهوّر (Lane-switching traffic wave with clear safe lanes)
+        // Mid-Run Event 2: سرفيس متهوّر (Lighter traffic wave with 2 wide-open safe lanes)
         if (state.midRunEvent === 'reckless_service') {
           const cLane = Math.floor(gameRand() * 3);
           const freeLane = (cLane + 1) % 3;
-          createTrafficCar(cLane, z - 3);
+          createTrafficCar(cLane, z - 4);
           spawnCoinLine(freeLane, z + 2.5, 6, 1.05, false);
           if (gameRand() < 0.4) spawnPowerup(freeLane, 1.15, z - 7);
-          return 29;
+          return 40;
         }
 
         if (state.gameMode === 'brt') {
           const l1 = Math.floor(gameRand() * 3);
           const l2 = (l1 + 1) % 3;
           createBRTBus(l1, z, true, false);
-          if (gameRand() < 0.45) createBRTBus(l2, z - 7, false, gameRand() < 0.45);
+          if (gameRand() < 0.18) createBRTBus(l2, z - 9, false, false);
           spawnCoinLine(l1, z + 3.5, 5, BUS_ROOF_Y + 0.9, false);
           if (gameRand() < 0.30) spawnPowerup((l1 + 2) % 3, 1.1, z - 2);
-          return 30;
+          return 42;
         }
 
         const roll = gameRand();
-        if (roll < 0.14 && state.distance > 75) {
+        if (roll < 0.15 && state.distance > 75) {
           // Elevated Amman Skybridge Ramp + Golden Coin Overpass
           const bLane = Math.floor(gameRand() * 3);
           spawnElevatedSkybridge(bLane, z);
-          return 38;
+          return 46;
         }
-        if (roll < 0.28 && state.distance > 40) {
-          // Pattern 0: MULTI-BUS ROOFTOP PARKOUR CONVOY (Clean open side lanes, zero cluttered barriers)
+        if (roll < 0.26 && state.distance > 40) {
+          // Pattern 0: 2-BUS ROOFTOP PARKOUR (Reduced congestion, 2 open side lanes)
           const parkLane = Math.floor(gameRand() * 3);
           createBRTBus(parkLane, z, true, false);
-          createBRTBus(parkLane, z - 12.6, false, false);
-          createBRTBus(parkLane, z - 25.2, false, false);
+          createBRTBus(parkLane, z - 12.8, false, false);
           spawnCoinLine(parkLane, z + 3.2, 5, BUS_ROOF_Y + 0.95, false);
-          spawnCoinLine(parkLane, z - 8.8, 5, BUS_ROOF_Y + 1.25, true);
-          spawnCoinLine(parkLane, z - 21.4, 5, BUS_ROOF_Y + 0.95, false);
-          spawnPowerup(parkLane, BUS_ROOF_Y + 1.15, z - 25.2);
-          return 44;
+          spawnCoinLine(parkLane, z - 9.0, 5, BUS_ROOF_Y + 1.25, true);
+          spawnPowerup(parkLane, BUS_ROOF_Y + 1.15, z - 12.8);
+          return 50;
         }
-        if (roll < 0.46) {
-          // Pattern 1: BRT Bus w/ Ramp + Rooftop Coins + 2 wide-open safe lanes
+        if (roll < 0.44) {
+          // Pattern 1: Single BRT Bus w/ Ramp + Rooftop Coins + 2 wide-open safe lanes
           const mainLane = Math.floor(gameRand() * 3);
-          const otherLane = (mainLane + 1) % 3;
           const freeLane = (mainLane + 2) % 3;
           createBRTBus(mainLane, z, true, false);
           spawnCoinLine(mainLane, z + 3.5, 5, BUS_ROOF_Y + 0.95, false);
-          if (gameRand() < 0.42) createBRTBus(otherLane, z - 7.5, false, gameRand() < 0.4);
           spawnCoinLine(freeLane, z + 2.0, 5, 1.0, false);
           if (gameRand() < 0.34) spawnPowerup(freeLane, 1.15, z - 4.0);
-          return 34;
-        } else if (roll < 0.64) {
-          // Pattern 2: Easy Single Jump or Slide + 2 Open Lanes (Great rhythm, low barrier count)
+          return 44;
+        } else if (roll < 0.68) {
+          // Pattern 2: Easy Single Jump or Slide + 2 Open Lanes (Minimal cars)
           const l0 = Math.floor(gameRand() * 3);
           const l1 = (l0 + 1) % 3;
           const l2 = (l0 + 2) % 3;
@@ -13192,29 +13233,30 @@
             if (gameRand() < 0.38) spawnPowerup(l0, 0.85, z - 2.0);
           }
           spawnCoinLine(l1, z + 2.5, 5, 1.0, false);
-          if (gameRand() < 0.32) createTrafficCar(l2, z - 9.0);
-          return 31;
-        } else if (roll < 0.82) {
-          // Pattern 3: Smooth Amman Traffic Cruise (1 Car + 1 Optional Barrier, generous breathing room)
+          if (gameRand() < 0.14) createTrafficCar(l2, z - 11.0);
+          return 40;
+        } else if (roll < 0.86) {
+          // Pattern 3: Light Amman Traffic Cruise (Optional 1 Car, generous breathing room)
           const l0 = Math.floor(gameRand() * 3);
           const l1 = (l0 + 1) % 3;
           const l2 = (l0 + 2) % 3;
-          createTrafficCar(l0, z - 4.0);
-          if (gameRand() < 0.45) createLowBarrier(l1, z - 1.0, 0, 1 + Math.floor(gameRand() * 3));
+          if (gameRand() < 0.60) createTrafficCar(l0, z - 5.0);
+          else createLowBarrier(l0, z - 2.0, 0, 1 + Math.floor(gameRand() * 3));
+          if (gameRand() < 0.30) createLowBarrier(l1, z - 1.0, 0, 1 + Math.floor(gameRand() * 3));
           spawnCoinLine(l2, z + 3.0, 6, 1.0, false);
           if (gameRand() < 0.32) spawnPowerup(l2, 1.15, z - 6.0);
-          return 30;
+          return 42;
         } else {
-          // Pattern 4: Express BRT + Coin Highway (Rare Manhole or Rope Gate)
+          // Pattern 4: Express BRT + Wide Open Coin Highway
           const busLane = Math.floor(gameRand() * 3);
           const freeLane = (busLane + 1) % 3;
           const thirdLane = (busLane + 2) % 3;
-          createBRTBus(busLane, z - 6, false, true);
-          if (gameRand() < 0.30) createManhole(thirdLane, z);
-          else if (gameRand() < 0.14) createDualRopeBarrier(z - 10.5);
+          createBRTBus(busLane, z - 7, false, true);
+          if (gameRand() < 0.24) createManhole(thirdLane, z);
+          else if (gameRand() < 0.12) createDualRopeBarrier(z - 11.0);
           spawnCoinLine(freeLane, z + 3.2, 6, 1.0, false);
           if (gameRand() < 0.36) spawnPowerup(freeLane, 1.15, z - 6.5);
-          return 32;
+          return 44;
         }
       }
 
@@ -13333,7 +13375,7 @@
         state.stumbleTimer = 7.5;
         state.chaserTargetZ = 1.28;
         state.shakeTime = 0.24;
-        state.speed = Math.max(16, state.speed * 0.84);
+        state.speed = Math.max(12, state.speed * 0.84);
         state.stumbleRecoil = 0.45;
         Sound.stumble();
         Sound.whistle();
@@ -13417,7 +13459,7 @@
         state.slamPending = false;
         shockwaves.forEach((sw) => scene.remove(sw.mesh));
         shockwaves = [];
-        state.speed = state.gameMode === 'daily' ? 24 : 20;
+        state.speed = state.gameMode === 'daily' ? 18 : 15;
         state.distance = 0;
         state.score = 0;
         state.runCoins = 0;
@@ -13737,7 +13779,8 @@
 
       function doJump() {
         if (state.screen !== 'playing') return;
-        if (state.grounded) {
+        if (state.grounded || (state.coyoteTimer && state.coyoteTimer > 0)) {
+          state.coyoteTimer = 0;
           executeJump();
         } else if (state.airJumpsLeft > 0) {
           state.airJumpsLeft -= 1;
@@ -13772,6 +13815,8 @@
       function update(dt) {
         state._dnTick = (state._dnTick || 0) + 1;
         if (state._dnTick % 6 === 0) updateDayNight(dt * 6);
+        if (state.grounded) state.coyoteTimer = 0.11;
+        else if (state.coyoteTimer > 0) state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
         if (elGpsHud && state.screen !== 'playing' && state.screen !== 'paused') elGpsHud.classList.remove('show');
 
         if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
@@ -13928,7 +13973,7 @@
             window.chaserGroup.position.z = state.chaserZ;
             window.chaserGroup.position.y = window.policeChaserLoaded ? 0 : Math.abs(Math.cos(state.chaserRunCycle)) * 0.07;
             if (window.policeChaserMixer) {
-              window.policeChaserMixer.update(dt * Math.max(0.9, state.speed / 19.0));
+              window.policeChaserMixer.update(dt * Math.max(0.68, state.speed / 19.0));
             }
             if (cud) {
               cud.iLegL.rotation.x = cs * 0.85;
@@ -13961,10 +14006,10 @@
         // Road stays 100% straight (no horizon bending)
         WORLD_CURVE_UNIFORMS.uCurveX.value = 0.0;
         WORLD_CURVE_UNIFORMS.uCurveY.value = 0.0;
-        const baseSpeed = state.gameMode === 'daily' ? 24 : 20;
+        const baseSpeed = state.gameMode === 'daily' ? 18 : 15;
         const boardSpeedBonus = (isHoverboard && getActiveBoard().power === 'superSpeed') ? 1.22 : 1.0;
         const speedMult = (isOverdrive ? 1.45 : (state.activePowerups.boost > 0 ? 1.55 : 1.0)) * boardSpeedBonus;
-        state.speed = Math.min(38, baseSpeed + state.distance * 0.012) * speedMult;
+        state.speed = Math.min(28.5, baseSpeed + state.distance * 0.009) * speedMult;
         Sound.tickBeat(dt, state.speed, isOverdrive);
 
         const moveDist = state.speed * dt;
@@ -14014,14 +14059,14 @@
             }
           }
 
-          // BRT Bus Driving Bonus Stage every 1000m!
+          // 1000m Amman On-Foot Turbo Bonus (vehicle wrapper removed per user request)
           if (distInt >= (state.nextBusBonusDist || 1000)) {
             state.nextBusBonusDist = distInt + 1000;
-            state.busBonusTimer = 10.0;
-            state.activePowerups.boost = Math.max(state.activePowerups.boost, 10.0);
-            Sound.busHorn();
-            Sound.speakAr('الله عليك! جولة قيادة الباص السريع');
-            showToast('🚌 جولة بونص! أنت الآن تقود الباص السريع — حطّم كل الحواجز!');
+            state.busBonusTimer = 0;
+            state.activePowerups.boost = Math.max(state.activePowerups.boost, 8.0);
+            Sound.overdrive();
+            Sound.speakAr('الله عليك! انطلاقة تيربو عمّان');
+            showToast('⚡ انطلاقة تيربو عمّان! حصانة وسرعة ومكافآت!');
           }
 
           // Multi-District Amman Visual Biomes every 650m (University St -> Al-Abdali -> Downtown/Jabal Amman)
@@ -14474,8 +14519,8 @@
 
         // Critically-Damped Spring Physics for ultra-fluid AAA lane switching
         const isNinja = getActiveChar().trait === 'agility';
-        const springK = isNinja ? 360 : 270;
-        const springD = isNinja ? 37 : 32;
+        const springK = isNinja ? 440 : 380;
+        const springD = isNinja ? 42 : 39;
         const ax = (state.targetX - state.playerX) * springK - state.playerVx * springD;
         state.playerVx += ax * dt;
         state.playerX += state.playerVx * dt;
@@ -15036,7 +15081,7 @@
           if (customGlb.mixer) {
             const animKey = state.sliding ? 'slide' : (!state.grounded ? 'jump' : 'run');
             playCustomGlbState(animKey);
-            const speedMul = state.sliding ? 0.35 : (animKey === 'run' ? Math.min(1.48, Math.max(0.95, state.speed / 20)) : 0.85);
+            const speedMul = state.sliding ? 0.35 : (animKey === 'run' ? Math.min(1.11, Math.max(0.71, (state.speed / 20))) : 0.85);
             customGlb.mixer.update(dt * speedMul);
           }
         }
@@ -15060,38 +15105,14 @@
           }
         }
 
-        // Record & Replay Live 3D Ghost Runner (best personal run racing beside you!)
-        state.ghostRecTimer = (state.ghostRecTimer || 0) + dt;
-        if (state.ghostRecTimer >= 0.25 && state.currentGhostRec && state.currentGhostRec.length < 480) {
-          state.ghostRecTimer = 0;
-          state.currentGhostRec.push([Math.round(state.playerX * 10) / 10, Math.round(state.playerY * 10) / 10]);
-        }
-        if (ghostMesh) {
-          const rec = save.bestRunGhost;
-          if (rec && rec.length > 4) {
-            const gIdx = Math.floor(state.runElapsed / 0.25);
-            if (gIdx < rec.length) {
-              ghostMesh.visible = true;
-              const [gx, gy] = rec[gIdx];
-              ghostMesh.position.x += (gx - ghostMesh.position.x) * Math.min(1, dt * 10);
-              ghostMesh.position.y += (gy - ghostMesh.position.y) * Math.min(1, dt * 10);
-              ghostMesh.position.z = -2.2 + Math.sin(state.runElapsed * 2) * 0.4;
-            } else {
-              ghostMesh.visible = false;
-            }
-          } else {
-            ghostMesh.visible = false;
-          }
+        // Ghost Runner disabled per user request (keeps road ahead 100% clear)
+        if (ghostMesh && ghostMesh.visible) {
+          ghostMesh.visible = false;
         }
 
-        // Animate BRT Bus Driving Bonus Wrapper
-        if (state.busBonusTimer > 0) {
-          state.busBonusTimer = Math.max(0, state.busBonusTimer - dt);
-          if (busBonusWrapper) {
-            busBonusWrapper.visible = true;
-            busBonusWrapper.position.set(state.playerX, state.playerY, -0.35);
-          }
-        } else if (busBonusWrapper && busBonusWrapper.visible) {
+        // Vehicle wrapper permanently disabled per user request
+        state.busBonusTimer = 0;
+        if (busBonusWrapper && busBonusWrapper.visible) {
           busBonusWrapper.visible = false;
         }
 
@@ -15103,7 +15124,7 @@
         // Cinematic Low-Angle Behind-the-Back Chase Camera (Silky Exponential Damping + Dynamic FOV)
         const camSmooth = 1 - Math.exp(-9.5 * dt);
         if (state.fovPunch > 0) state.fovPunch = Math.max(0, state.fovPunch - dt * 14);
-        const targetFov = (state.overdriveActive > 0 ? 69 : (state.activePowerups.boost > 0 ? 68 : Math.min(64, 58 + (state.speed - 20) * 0.25))) + state.fovPunch;
+        const targetFov = (state.overdriveActive > 0 ? 66 : (state.activePowerups.boost > 0 ? 65 : Math.min(62, 57 + Math.max(0, state.speed - 15) * 0.28 + (!state.grounded ? 2.2 : 0)))) + state.fovPunch;
         const nextFov = camera.fov + (targetFov - camera.fov) * (1 - Math.exp(-7 * dt));
         if (Math.abs(nextFov - camera.fov) > 0.04) {
           camera.fov = nextFov;
@@ -15191,9 +15212,9 @@
           }
           camera.lookAt(state.playerX * 0.50, 1.35 + state.playerY * 0.52, -26);
         }
-        // Subtle kinetic chase-camera banking when carving between lanes
-        const targetRoll = Math.max(-0.036, Math.min(0.036, -state.playerVx * 0.0028));
-        state.camRoll += (targetRoll - state.camRoll) * Math.min(1, dt * 10);
+        // Subtle kinetic chase-camera banking when carving between lanes (Subway Surfers feel)
+        const targetRoll = Math.max(-0.044, Math.min(0.044, -state.playerVx * 0.0033));
+        state.camRoll += (targetRoll - state.camRoll) * Math.min(1, dt * 13);
         camera.rotation.z += state.camRoll;
       }
 
@@ -15220,9 +15241,30 @@
         update(effDt);
         renderer.render(scene, camera);
         fpsFrames++;
-        if (now - fpsLastTime >= 750) {
+        if (now - fpsLastTime >= 1000) {
           const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
           if (elFpsBadge) elFpsBadge.textContent = `BRT 99 • ${fps} FPS`;
+          // Adaptive 60 FPS DPR Governor (smoothly protects mobile framerate without thrashing)
+          if (state.screen === 'playing' && renderer) {
+            const curDpr = window._activeDpr || renderer.getPixelRatio() || 1.0;
+            if (fps < 46 && curDpr > 0.72) {
+              const nextDpr = Math.max(0.72, Math.round((curDpr - 0.12) * 100) / 100);
+              window._activeDpr = nextDpr;
+              window._highFpsStreak = 0;
+              renderer.setPixelRatio(nextDpr);
+            } else if (fps >= 57) {
+              window._highFpsStreak = (window._highFpsStreak || 0) + 1;
+              const targetMax = save.settings.quality === 'ultra' ? 1.15 : 0.95;
+              if (window._highFpsStreak >= 6 && curDpr < Math.min(window.devicePixelRatio || 1, targetMax)) {
+                const nextDpr = Math.min(window.devicePixelRatio || 1, targetMax, Math.round((curDpr + 0.08) * 100) / 100);
+                window._activeDpr = nextDpr;
+                window._highFpsStreak = 0;
+                renderer.setPixelRatio(nextDpr);
+              }
+            } else {
+              window._highFpsStreak = 0;
+            }
+          }
           fpsFrames = 0;
           fpsLastTime = now;
         }
@@ -15948,6 +15990,7 @@
         let sx = 0, sy = 0, swipeHandled = false;
         const canvas = document.getElementById('game-canvas');
         canvas.style.touchAction = 'none';
+        let lastSwipeTime = 0;
         canvas.addEventListener('touchstart', (e) => {
           if (e.touches.length) {
             sx = e.touches[0].clientX;
@@ -15956,11 +15999,18 @@
           }
         }, { passive: true });
         canvas.addEventListener('touchmove', (e) => {
-          if (state.screen !== 'playing' || swipeHandled || !e.touches.length) return;
-          const dx = e.touches[0].clientX - sx;
-          const dy = e.touches[0].clientY - sy;
-          if (Math.abs(dx) >= 22 || Math.abs(dy) >= 22) {
+          if (state.screen !== 'playing' || !e.touches.length) return;
+          const nowSw = performance.now();
+          if (swipeHandled && (nowSw - lastSwipeTime) < 110) return;
+          const cx = e.touches[0].clientX;
+          const cy = e.touches[0].clientY;
+          const dx = cx - sx;
+          const dy = cy - sy;
+          if (Math.abs(dx) >= 15 || Math.abs(dy) >= 15) {
             swipeHandled = true;
+            lastSwipeTime = nowSw;
+            sx = cx;
+            sy = cy;
             if (Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
             else if (dy < 0) doJump();
             else doSlide();
