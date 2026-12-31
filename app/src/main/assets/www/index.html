@@ -47,6 +47,7 @@
       display: block;
       width: 100%;
       height: 100%;
+      filter: saturate(1.22) contrast(1.06) brightness(1.03);
     }
 
     /* ==================== TOP HUD ==================== */
@@ -1881,6 +1882,96 @@
     #subway-countdown.show {
       opacity: 1;
       transform: translate(-50%, -50%) scale(1.0);
+    }
+
+    /* === ALL-5 GLOSSY ARCADE UI/UX OVERHAUL (SUBWAY SURFERS STYLE) === */
+    /* 1. Glossy Outlined Arcade Typography */
+    #hud-score, #hud-coins, #hud-combo, #hud-level, #go-dist, #go-coins, #go-best, .modal-title, h1, h2 {
+      text-shadow: 0 2px 0 #0b1224, 1.2px 0 0 #0b1224, -1.2px 0 0 #0b1224, 0 -1px 0 #0b1224, 0 4px 10px rgba(0,0,0,0.45) !important;
+      letter-spacing: 0.3px;
+    }
+    #hud-score {
+      font-size: 14px !important;
+      color: #fde047 !important;
+    }
+    .hud-pill {
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.84) 0%, rgba(15, 23, 42, 0.90) 100%) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+      border-bottom: 3px solid rgba(2, 6, 23, 0.72) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 4px 12px rgba(0, 0, 0, 0.34) !important;
+    }
+    #combo-pill {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important;
+      border-color: #fef08a !important;
+      border-bottom: 3px solid #92400e !important;
+    }
+
+    /* 2. Juicy 3D Pressable Glossy Buttons */
+    .play-btn, .small-btn, .hud-btn, .booster-pill, #revive-btn, .menu-card-btn, .mode-btn {
+      border-bottom-width: 4px !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.38), 0 6px 16px rgba(0, 0, 0, 0.35) !important;
+      transition: transform 0.10s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.10s ease !important;
+    }
+    .play-btn:active, .small-btn:active, .hud-btn:active, .booster-pill:active, #revive-btn:active {
+      transform: translateY(3px) scale(0.95) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+    }
+    .hud-btn {
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.88), rgba(15, 23, 42, 0.94)) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.32) !important;
+      border-bottom: 3px solid rgba(2, 6, 23, 0.8) !important;
+    }
+
+    /* 4. Pulsing Emerald-Gold Revive Button + Confetti Particles */
+    @keyframes revivePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65), inset 0 2px 0 rgba(255,255,255,0.45); }
+      50% { transform: scale(1.04); box-shadow: 0 0 22px 4px rgba(250, 204, 21, 0.65), inset 0 2px 0 rgba(255,255,255,0.45); }
+    }
+    #revive-btn {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+      border: 2px solid #bbf7d0 !important;
+      border-bottom: 4px solid #14532d !important;
+      animation: revivePulse 1.45s infinite ease-in-out !important;
+    }
+    #arcade-confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1200;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0.15; }
+    }
+    .confetti-bit {
+      position: absolute;
+      top: -12px;
+      width: 9px;
+      height: 14px;
+      border-radius: 3px;
+      animation: confettiFall 1.8s linear forwards;
+    }
+
+    /* 5. Luxury Shop & Character Rarity Glow Cards */
+    .item-card, .row-card {
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+      border: 1.5px solid rgba(96, 165, 250, 0.38) !important;
+      border-bottom: 3.5px solid rgba(2, 6, 23, 0.85) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.36) !important;
+      border-radius: 16px !important;
+    }
+    .item-card:nth-child(3n+2) {
+      border-color: rgba(192, 132, 252, 0.55) !important;
+      box-shadow: inset 0 1.5px 0 rgba(216, 180, 254, 0.25), 0 0 14px rgba(168, 85, 247, 0.20) !important;
+    }
+    .item-card:nth-child(3n) {
+      border-color: rgba(250, 204, 21, 0.62) !important;
+      box-shadow: inset 0 1.5px 0 rgba(254, 240, 138, 0.28), 0 0 16px rgba(234, 179, 8, 0.22) !important;
+    }
+    .item-card.selected, .item-card.active {
+      border: 2px solid #4ade80 !important;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.32) !important;
     }
   </style>
   <style id="hud-clean-mobile-fix">
@@ -7326,13 +7417,13 @@
             const warmLit = ((row * 3 + col) % 5 === 1);
             const wg = ctx.createLinearGradient(x, y, x, y + 78);
             if (warmLit) {
-              wg.addColorStop(0, '#334155');
-              wg.addColorStop(0.45, '#785a32');
-              wg.addColorStop(1, '#d99b43');
+              wg.addColorStop(0, '#38bdf8');
+              wg.addColorStop(0.45, '#fbbf24');
+              wg.addColorStop(1, '#f59e0b');
             } else {
-              wg.addColorStop(0, '#3b5169');
-              wg.addColorStop(0.5, '#1e293b');
-              wg.addColorStop(1, '#0f172a');
+              wg.addColorStop(0, '#7dd3fc');
+              wg.addColorStop(0.5, '#0284c7');
+              wg.addColorStop(1, '#1e3a8a');
             }
             ctx.fillStyle = wg;
             ctx.fillRect(x, y, 100, 78);
@@ -7361,9 +7452,17 @@
           }
         }
 
-        // Ground-floor stone cladding & commercial storefront
-        ctx.fillStyle = '#c5bcac';
+        // Ground-floor stone cladding & Subway-style colorful striped Amman café awning!
+        ctx.fillStyle = '#d6cbb8';
         ctx.fillRect(0, 610, W, 158);
+        const awningPal = ['#dc2626', '#0d9488', '#ea580c', '#2563eb'];
+        const awnCol = shopColor || awningPal[Math.floor(Math.random() * awningPal.length)];
+        for (let ax = 0; ax < W; ax += 32) {
+          ctx.fillStyle = (Math.floor(ax / 32) % 2 === 0) ? awnCol : '#fffbeb';
+          ctx.fillRect(ax, 610, 32, 26);
+        }
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.fillRect(0, 636, W, 7);
         // Illuminated Arabic commercial signboard
         ctx.fillStyle = shopColor || '#0369a1';
         ctx.fillRect(20, 620, W - 40, 50);
@@ -8389,9 +8488,9 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x8bc3ee);
         // Subtle far-horizon atmospheric blend ONLY at the distant skyline edge (185m-245m; playable road 0-185m is 100% crystal clear!)
-        scene.fog = new THREE.Fog(0xdce8f4, 145, 192);
+        scene.fog = new THREE.FogExp2(0xbfe3ff, 0.0042);
 
-        camera = new THREE.PerspectiveCamera(57, container.clientWidth / container.clientHeight, 0.25, 198);
+        camera = new THREE.PerspectiveCamera(57, container.clientWidth / container.clientHeight, 0.25, 260);
         camera.position.set(1.8, 2.3, 4.2);
         camera.lookAt(0, 1.35, 0);
 
@@ -8407,21 +8506,55 @@
         window._highFpsStreak = 0;
         setTimeout(() => { try { renderer.compile(scene, camera); } catch(e){} }, 120);
 
-        // Crisp 2-Light Amman Daylight Rig (no heavy PMREM cubemap or shadow-map pass for silky 60 FPS mobile!)
-        envMapTex = null;
-        scene.environment = null;
+        // SYBO / Subway Surfers Stylized Golden-Azure PBR Lighting + 1-Time Baked Sky EnvMap (0 per-frame FPS cost!)
+        try {
+          envMapTex = createProceduralEnvMap(renderer);
+          scene.environment = envMapTex;
+        } catch(e) {
+          envMapTex = null;
+          scene.environment = null;
+        }
+        renderer.toneMappingExposure = 1.18;
 
-        hemiLight = new THREE.HemisphereLight(0xdbeafe, 0xc2ab8e, 1.05);
+        hemiLight = new THREE.HemisphereLight(0x87cefa, 0xd99b52, 1.24);
         scene.add(hemiLight);
 
-        sunLight = new THREE.DirectionalLight(0xfff4dc, 1.32);
-        sunLight.position.set(24, 38, 18);
+        sunLight = new THREE.DirectionalLight(0xfff2cc, 1.62);
+        sunLight.position.set(26, 42, 20);
         sunLight.castShadow = false;
         scene.add(sunLight);
-        // Blender 3-Point Lookdev Cool Rim/Backlight for crisp 3D edge highlights on characters & vehicles
-        const bRimLight = new THREE.DirectionalLight(0x93c5fd, 0.58);
-        bRimLight.position.set(-14, 18, -32);
+
+        // Crisp Sky-Cyan Rim Backlight for punchy Subway Surfers 3D silhouettes
+        const bRimLight = new THREE.DirectionalLight(0x38bdf8, 0.78);
+        bRimLight.position.set(-16, 20, -34);
         scene.add(bRimLight);
+
+        // 14 Stylized Fluffy 3D White Subway Clouds drifting across Amman sky
+        window.ammanClouds = [];
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.90 });
+        const puffGeo = new THREE.SphereGeometry(1.0, 9, 7);
+        for (let ci = 0; ci < 14; ci++) {
+          const cg = new THREE.Group();
+          const puffs = [
+            [0, 0, 0, 3.6, 1.9, 2.2],
+            [-2.7, -0.35, 0.2, 2.5, 1.45, 1.7],
+            [2.6, -0.3, -0.1, 2.6, 1.5, 1.8],
+            [0.8, 0.75, 0.1, 2.2, 1.35, 1.6]
+          ];
+          puffs.forEach(([px, py, pz, sx, sy, sz]) => {
+            const m = new THREE.Mesh(puffGeo, cloudMat);
+            m.position.set(px, py, pz);
+            m.scale.set(sx, sy, sz);
+            cg.add(m);
+          });
+          cg.position.set(
+            (ci % 2 === 0 ? -1 : 1) * (12 + (ci * 7) % 38),
+            24 + (ci * 5) % 16,
+            -35 - ci * 11
+          );
+          scene.add(cg);
+          window.ammanClouds.push(cg);
+        }
         window.blenderRimLight = bRimLight;
 
         // Preload Blender-grade Sculpted Falcon & Hard-Surface Beveled Amman Taxi GLBs
@@ -8445,7 +8578,66 @@
             .then((buf) => {
               if (!buf) return;
               hqLoader.parse(buf, '', (gltf) => {
-                if (gltf && gltf.scene) window.HQ_TAXI_GLB = gltf.scene;
+                if (gltf && gltf.scene) {
+                  gltf.scene.traverse((o) => {
+                    if (o.isMesh && o.name === 'CarBody') {
+                      o.material = new THREE.MeshPhysicalMaterial({
+                        color: 0xfacc15, roughness: 0.30, metalness: 0.22,
+                        clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.85
+                      });
+                    }
+                  });
+                  window.HQ_TAXI_GLB = gltf.scene;
+                }
+              });
+            }).catch(() => {});
+          // Load High-Poly Sculpted Beveled Amman BRT Bus (5,412 tris) with Google Filament Clear Coat PBR!
+          fetch('./models/amman_brt_bus_hq.glb')
+            .then((r) => r.ok ? r.arrayBuffer() : null)
+            .then((buf) => {
+              if (!buf) return;
+              hqLoader.parse(buf, '', (gltf) => {
+                if (!gltf || !gltf.scene) return;
+                const busRoot = gltf.scene;
+                const clearWhiteMat = new THREE.MeshPhysicalMaterial({
+                  color: 0xf8fafc, roughness: 0.30, metalness: 0.20,
+                  clearcoat: 1.0, clearcoatRoughness: 0.07, envMapIntensity: 1.90
+                });
+                const clearCrimsonMat = new THREE.MeshPhysicalMaterial({
+                  color: 0xdc1e2e, roughness: 0.28, metalness: 0.26,
+                  clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 2.00
+                });
+                const clearGlassMat = new THREE.MeshPhysicalMaterial({
+                  color: 0x0d213d, roughness: 0.06, metalness: 0.14,
+                  clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 2.25
+                });
+                const roofPaintMat = new THREE.MeshPhysicalMaterial({
+                  color: 0xf1f5f9, roughness: 0.34, metalness: 0.16,
+                  clearcoat: 0.85, clearcoatRoughness: 0.10, envMapIntensity: 1.70
+                });
+                const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.0, roughness: 0.78 });
+                const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18, envMapIntensity: 2.0 });
+                const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181d, metalness: 0.0, roughness: 0.88 });
+                const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
+                const tlMat = new THREE.MeshBasicMaterial({ color: 0xff243b });
+                const ledMat = new THREE.MeshBasicMaterial({ color: 0xffbe1e });
+                [clearWhiteMat, clearCrimsonMat, clearGlassMat, roofPaintMat, trimMat, chromeMat, tireMat, hlMat, tlMat, ledMat].forEach((m) => applyWorldCurveShader(m));
+                busRoot.traverse((o) => {
+                  if (!o.isMesh) return;
+                  const n = o.name || '';
+                  if (n.includes('BusBody')) o.material = clearWhiteMat;
+                  else if (n.includes('BusCrimson')) o.material = clearCrimsonMat;
+                  else if (n.includes('BusGlass')) o.material = clearGlassMat;
+                  else if (n.includes('BusRoof')) o.material = roofPaintMat;
+                  else if (n.includes('BusTrim')) o.material = trimMat;
+                  else if (n.includes('BusChrome') || n.includes('BusRim')) o.material = chromeMat;
+                  else if (n.includes('BusTire')) o.material = tireMat;
+                  else if (n.includes('BusHeadlight')) o.material = hlMat;
+                  else if (n.includes('BusTaillight')) o.material = tlMat;
+                  else if (n.includes('BusLedSign')) o.material = ledMat;
+                });
+                REAL_VEHICLES.bus = busRoot;
+                window.HQ_BRT_BUS_LOADED = true;
               });
             }).catch(() => {});
         }
@@ -8783,13 +8975,141 @@
       // =========================================================
       function buildEnvironment() {
         // Ultra-fast Ruler-Straight Amman BRT Asphalt Corridor (zero curvature, zero heavy PBR shader)
-        roadMatRef = new THREE.MeshPhongMaterial({ map: roadTex, shininess: 6, specular: new THREE.Color(0x1e293b) });
-        const road = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 340, 1, 1), roadMatRef);
+        // Dielectric Asphalt Base + Real Planar Reflection Fresnel Overlay Pass!
+        roadMatRef = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.84, metalness: 0.0 });
+        applyWorldCurveShader(roadMatRef);
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 340, 1, 32), roadMatRef);
         road.rotation.x = -Math.PI / 2;
         road.position.set(0, 0, -140);
         road.matrixAutoUpdate = false;
         road.updateMatrix();
         scene.add(road);
+
+        // Real Planar Reflection RenderTarget (mirrored camera pass rendered every 2nd frame for 60 FPS!)
+        window.planarReflectRT = new THREE.WebGLRenderTarget(256, 256, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat
+        });
+        window.planarReflectCam = new THREE.PerspectiveCamera(57, 1, 0.25, 220);
+        window.planarReflectUniforms = {
+          tReflect: { value: window.planarReflectRT.texture },
+          uResolution: { value: new THREE.Vector2(window.innerWidth || 390, window.innerHeight || 844) },
+          uReflectOpacity: { value: 0.24 }
+        };
+        const planarReflectMat = new THREE.ShaderMaterial({
+          uniforms: window.planarReflectUniforms,
+          transparent: true,
+          depthWrite: false,
+          vertexShader: [
+            'varying vec3 vWorldPos;',
+            'void main() {',
+            '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+            '  vWorldPos = wp.xyz;',
+            '  gl_Position = projectionMatrix * viewMatrix * wp;',
+            '}'
+          ].join(String.fromCharCode(10)),
+          fragmentShader: [
+            'precision mediump float;',
+            'uniform sampler2D tReflect;',
+            'uniform vec2 uResolution;',
+            'uniform float uReflectOpacity;',
+            'varying vec3 vWorldPos;',
+            'void main() {',
+            '  vec2 suv = gl_FragCoord.xy / max(vec2(1.0), uResolution);',
+            '  vec2 ruv = vec2(suv.x, 1.0 - suv.y);',
+            '  vec3 refl = texture2D(tReflect, clamp(ruv, 0.002, 0.998)).rgb;',
+            '  float distFade = clamp(1.0 - max(0.0, -vWorldPos.z) / 115.0, 0.0, 1.0);',
+            '  vec3 viewDir = normalize(cameraPosition - vWorldPos);',
+            '  float fresnel = pow(1.0 - clamp(viewDir.y, 0.0, 1.0), 2.1);',
+            '  float alpha = clamp(uReflectOpacity * (0.35 + 0.65 * fresnel) * distFade, 0.0, 0.48);',
+            '  gl_FragColor = vec4(refl, alpha);',
+            '}'
+          ].join(String.fromCharCode(10))
+        });
+        window.roadPlanarMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 240, 1, 1), planarReflectMat);
+        window.roadPlanarMesh.rotation.x = -Math.PI / 2;
+        window.roadPlanarMesh.position.set(0, 0.015, -105);
+        scene.add(window.roadPlanarMesh);
+
+        // Real GPU Post-Processing Compositor: Emissive Bloom + Radial Speed Motion Blur + ACES Filmic Tone Mapping!
+        const initW = Math.max(256, Math.floor(((renderer && renderer.domElement && renderer.domElement.clientWidth) || window.innerWidth || 390) * (window._activeDpr || 1)));
+        const initH = Math.max(256, Math.floor(((renderer && renderer.domElement && renderer.domElement.clientHeight) || window.innerHeight || 844) * (window._activeDpr || 1)));
+        window.scenePostRT = new THREE.WebGLRenderTarget(initW, initH, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat
+        });
+        window.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        window.postScene = new THREE.Scene();
+        window.postUniforms = {
+          tDiffuse: { value: window.scenePostRT.texture },
+          uTexel: { value: new THREE.Vector2(1.0 / initW, 1.0 / initH) },
+          uBloomStrength: { value: 0.46 },
+          uMotionBlur: { value: 0.008 },
+          uExposure: { value: 1.06 }
+        };
+        const postMat = new THREE.ShaderMaterial({
+          uniforms: window.postUniforms,
+          depthTest: false,
+          depthWrite: false,
+          vertexShader: [
+            'varying vec2 vUv;',
+            'void main() {',
+            '  vUv = uv;',
+            '  gl_Position = vec4(position.xy, 0.0, 1.0);',
+            '}'
+          ].join(String.fromCharCode(10)),
+          fragmentShader: [
+            'precision mediump float;',
+            'uniform sampler2D tDiffuse;',
+            'uniform vec2 uTexel;',
+            'uniform float uBloomStrength;',
+            'uniform float uMotionBlur;',
+            'uniform float uExposure;',
+            'varying vec2 vUv;',
+            'vec3 acesFilmic(vec3 x) {',
+            '  const float a = 2.51;',
+            '  const float b = 0.03;',
+            '  const float c = 2.43;',
+            '  const float d = 0.59;',
+            '  const float e = 0.14;',
+            '  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);',
+            '}',
+            'void main() {',
+            '  // 1. Directional Radial Speed Motion Blur from vanishing point (0.5, 0.56)',
+            '  vec2 center = vec2(0.5, 0.56);',
+            '  vec2 dir = vUv - center;',
+            '  float edge = pow(clamp(length(dir) * 1.45, 0.0, 1.0), 1.65);',
+            '  vec2 stepUv = dir * uMotionBlur * edge;',
+            '  vec3 base = texture2D(tDiffuse, vUv).rgb * 0.42;',
+            '  base += texture2D(tDiffuse, clamp(vUv - stepUv * 0.35, 0.002, 0.998)).rgb * 0.24;',
+            '  base += texture2D(tDiffuse, clamp(vUv - stepUv * 0.70, 0.002, 0.998)).rgb * 0.19;',
+            '  base += texture2D(tDiffuse, clamp(vUv - stepUv * 1.05, 0.002, 0.998)).rgb * 0.15;',
+            '  // 2. Dual-Radius Bright-Pass Emissive Bloom (headlights, tail lights, gold coins, sun)',
+            '  vec3 bloom = vec3(0.0);',
+            '  vec2 o1 = uTexel * 3.5;',
+            '  vec2 o2 = uTexel * 7.5;',
+            '  vec3 s0 = texture2D(tDiffuse, clamp(vUv + vec2(o1.x, 0.0), 0.002, 0.998)).rgb;',
+            '  vec3 s1 = texture2D(tDiffuse, clamp(vUv - vec2(o1.x, 0.0), 0.002, 0.998)).rgb;',
+            '  vec3 s2 = texture2D(tDiffuse, clamp(vUv + vec2(0.0, o1.y), 0.002, 0.998)).rgb;',
+            '  vec3 s3 = texture2D(tDiffuse, clamp(vUv - vec2(0.0, o1.y), 0.002, 0.998)).rgb;',
+            '  vec3 s4 = texture2D(tDiffuse, clamp(vUv + vec2(o2.x, o2.y), 0.002, 0.998)).rgb;',
+            '  vec3 s5 = texture2D(tDiffuse, clamp(vUv - vec2(o2.x, o2.y), 0.002, 0.998)).rgb;',
+            '  vec3 s6 = texture2D(tDiffuse, clamp(vUv + vec2(o2.x, -o2.y), 0.002, 0.998)).rgb;',
+            '  vec3 s7 = texture2D(tDiffuse, clamp(vUv + vec2(-o2.x, o2.y), 0.002, 0.998)).rgb;',
+            '  vec3 avg = (s0 + s1 + s2 + s3) * 0.16 + (s4 + s5 + s6 + s7) * 0.09;',
+            '  float luma = dot(avg, vec3(0.299, 0.587, 0.114));',
+            '  float brightMask = smoothstep(0.74, 1.0, luma);',
+            '  bloom = avg * brightMask * uBloomStrength;',
+            '  // 3. ACES Filmic Tone Mapping Finish',
+            '  vec3 combined = (base + bloom) * uExposure;',
+            '  vec3 finalCol = mix(combined, acesFilmic(combined * 1.12), 0.55);',
+            '  gl_FragColor = vec4(finalCol, 1.0);',
+            '}'
+          ].join(String.fromCharCode(10))
+        });
+        window.postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
         const curbGeo = new THREE.BoxGeometry(0.46, 0.36, 340);
         const curbMat = new THREE.MeshLambertMaterial({ map: curbTex });
@@ -11983,6 +12303,26 @@
         const length = 11.5;
         const g = new THREE.Group();
         g.position.set(LANE_X[lane], 0, z);
+        if (!BABYLON_SHARED.aoShadowMat) {
+          const sc = document.createElement('canvas');
+          sc.width = 128; sc.height = 128;
+          const sctx = sc.getContext('2d');
+          const sg = sctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+          sg.addColorStop(0, 'rgba(8, 12, 24, 0.72)');
+          sg.addColorStop(0.62, 'rgba(8, 12, 24, 0.42)');
+          sg.addColorStop(1, 'rgba(8, 12, 24, 0.0)');
+          sctx.fillStyle = sg;
+          sctx.fillRect(0, 0, 128, 128);
+          BABYLON_SHARED.aoShadowMat = new THREE.MeshBasicMaterial({
+            map: new THREE.CanvasTexture(sc),
+            transparent: true,
+            depthWrite: false
+          });
+        }
+        const busAO = new THREE.Mesh(new THREE.PlaneGeometry(3.05, length + 1.2), BABYLON_SHARED.aoShadowMat);
+        busAO.rotation.x = -Math.PI / 2;
+        busAO.position.set(0, 0.024, 0);
+        g.add(busAO);
 
         if (REAL_VEHICLES.bus) {
           const busClone = REAL_VEHICLES.bus.clone(true);
@@ -12293,6 +12633,12 @@
           });
           car.rotation.y = Math.PI; // Face toward approaching player (+Z)
           wrap.add(car);
+          if (BABYLON_SHARED.aoShadowMat) {
+            const carAO = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 5.0), BABYLON_SHARED.aoShadowMat);
+            carAO.rotation.x = -Math.PI / 2;
+            carAO.position.set(0, 0.024, 0);
+            wrap.add(carAO);
+          }
           if (typeof makeContactShadowTexture === 'function') {
             const sh = new THREE.Mesh(
               new THREE.PlaneGeometry(2.55, 5.1),
@@ -12460,6 +12806,12 @@
         const A = getSharedBarrierAssets();
         const g = new THREE.Group();
         g.position.set(LANE_X[lane], baseY, z);
+        if (BABYLON_SHARED.aoShadowMat && (baseY || 0) < 0.2) {
+          const barAO = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 1.35), BABYLON_SHARED.aoShadowMat);
+          barAO.rotation.x = -Math.PI / 2;
+          barAO.position.set(0, 0.024, 0);
+          g.add(barAO);
+        }
 
         const variant = (forcedVariant !== undefined) ? forcedVariant : Math.floor(Math.random() * 5);
 
@@ -13456,7 +13808,7 @@
         if (cS) cS.textContent = sb;
         if (bH) bH.style.display = hs > 0 ? 'flex' : 'none';
         if (bS) bS.style.display = sb > 0 ? 'flex' : 'none';
-        const showIt = state.screen === 'playing' && state.runElapsed < 10 && (hs > 0 || sb > 0);
+        const showIt = state.screen === 'playing' && state.runElapsed < 4.0 && (hs > 0 || sb > 0);
         bar.classList.toggle('show', showIt);
       }
 
@@ -13874,9 +14226,41 @@
 
         document.getElementById('go-title').textContent = reasonTitle || 'اصطدام على المسار!';
         document.getElementById('go-sub').textContent = reasonSub || 'اجمع العملات لفتح شخصيات وتطوير قدراتك في عمّان';
-        document.getElementById('go-dist').textContent = `${distInt} م`;
-        document.getElementById('go-coins').textContent = `+${state.runCoins}`;
+        function rollArcadeNum(elId, targetVal, prefix, suffix) {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          const startT = performance.now();
+          const dur = 620;
+          function step(now) {
+            const p = Math.min(1, (now - startT) / dur);
+            const ease = 1 - Math.pow(1 - p, 3);
+            const cur = Math.round(targetVal * ease);
+            el.textContent = `${prefix}${cur}${suffix}`;
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        }
+        rollArcadeNum('go-dist', distInt, '', ' م');
+        rollArcadeNum('go-coins', state.runCoins, '+', '');
         document.getElementById('go-best').textContent = `${save.bestDist} م`;
+        if (distInt >= 60 || state.recordBrokenThisRun) {
+          const oldC = document.getElementById('arcade-confetti-layer');
+          if (oldC) oldC.remove();
+          const layer = document.createElement('div');
+          layer.id = 'arcade-confetti-layer';
+          const cols = ['#facc15', '#38bdf8', '#f43f5e', '#22c55e', '#a855f7', '#fb923c'];
+          for (let ci = 0; ci < 26; ci++) {
+            const p = document.createElement('span');
+            p.className = 'confetti-bit';
+            p.style.left = `${(ci * 3.9 + Math.random() * 4) % 98}%`;
+            p.style.background = cols[ci % cols.length];
+            p.style.animationDelay = `${(Math.random() * 0.45).toFixed(2)}s`;
+            p.style.animationDuration = `${(1.35 + Math.random() * 0.9).toFixed(2)}s`;
+            layer.appendChild(p);
+          }
+          document.body.appendChild(layer);
+          setTimeout(() => { if (layer.parentNode) layer.remove(); }, 2600);
+        }
         if (elOverdriveHud) elOverdriveHud.classList.remove('show');
         const bBar = document.getElementById('booster-bar');
         if (bBar) bBar.classList.remove('show');
@@ -14059,7 +14443,8 @@
           elOverdriveHud.classList.add('show');
           const isOd = state.overdriveActive > 0;
           const pct = isOd ? (state.overdriveActive / 6.5) * 100 : state.overdrive;
-          elOdFill.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(0)}%`;
+          if (elOverdriveHud) elOverdriveHud.style.opacity = ((state.overdriveCharge || 0) >= 25 || state.overdriveActive > 0) ? '0.92' : '0';
+        elOdFill.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(0)}%`;
           elOverdriveHud.classList.toggle('ready', !isOd && state.overdrive >= 100);
           elOverdriveHud.classList.toggle('active', isOd);
           elOdLabel.textContent = isOd
@@ -15484,7 +15869,44 @@
           try { Sound._bgm.playbackRate = 1.0; } catch(e){}
         }
         update(effDt);
-        renderer.render(scene, camera);
+        // Pass 1: Real Planar Reflection Mirror Camera (rendered every 2nd frame for 60 FPS mobile!)
+        window._reflFrame = (window._reflFrame || 0) + 1;
+        if (window.planarReflectRT && window.planarReflectCam && window.roadPlanarMesh && (window._reflFrame % 2 === 0)) {
+          window.roadPlanarMesh.visible = false;
+          window.planarReflectCam.fov = camera.fov;
+          window.planarReflectCam.aspect = camera.aspect;
+          window.planarReflectCam.updateProjectionMatrix();
+          window.planarReflectCam.position.set(camera.position.x, -camera.position.y, camera.position.z);
+          window.planarReflectCam.lookAt(state.playerX * 0.50, -(1.35 + state.playerY * 0.52), -26);
+          renderer.setRenderTarget(window.planarReflectRT);
+          renderer.render(scene, window.planarReflectCam);
+          window.roadPlanarMesh.visible = true;
+        }
+        // Pass 2: Main 3D Scene -> GPU Post-Processing Compositor (Emissive Bloom + Radial Motion Blur + ACES)
+        if (window.scenePostRT && window.postScene && window.postCam && window.postUniforms) {
+          const rw = renderer.domElement.width || 390;
+          const rh = renderer.domElement.height || 844;
+          if (window.scenePostRT.width !== rw || window.scenePostRT.height !== rh) {
+            window.scenePostRT.setSize(rw, rh);
+          }
+          window.postUniforms.uTexel.value.set(1.0 / Math.max(1, rw), 1.0 / Math.max(1, rh));
+          if (window.planarReflectUniforms) {
+            window.planarReflectUniforms.uResolution.value.set(rw, rh);
+            window.planarReflectUniforms.uReflectOpacity.value = (typeof ROAD_SHADER_UNIFORMS !== 'undefined' && ROAD_SHADER_UNIFORMS.uWetness.value > 0.3) ? 0.38 : 0.24;
+          }
+          const turboOn = (state.overdriveActive > 0 || state.activePowerups.boost > 0);
+          window.postUniforms.uMotionBlur.value = state.screen === 'playing'
+            ? (turboOn ? 0.032 : Math.min(0.018, Math.max(0.004, (state.speed - 12) * 0.0010)))
+            : 0.0;
+          window.postUniforms.uBloomStrength.value = turboOn ? 0.66 : 0.46;
+          renderer.setRenderTarget(window.scenePostRT);
+          renderer.render(scene, camera);
+          renderer.setRenderTarget(null);
+          renderer.render(window.postScene, window.postCam);
+        } else {
+          renderer.setRenderTarget(null);
+          renderer.render(scene, camera);
+        }
         fpsFrames++;
         if (now - fpsLastTime >= 1000) {
           const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
